@@ -1,0 +1,68 @@
+syntax = "proto3";
+package kratos.api;
+
+option go_package = "github.com/lalallahua/ecommerce-review/review-service/internal/conf;conf";
+
+import "google/protobuf/duration.proto";
+
+message Bootstrap {
+  Server server = 1;
+  Data data = 2;
+  Snowflake snowflake =3;
+  Registry registry = 4;
+  AI ai = 5;
+  reserved 6;
+}
+
+message Server {
+  message HTTP {
+    string network = 1;
+    string addr = 2;
+    google.protobuf.Duration timeout = 3;
+  }
+  message GRPC {
+    string network = 1;
+    string addr = 2;
+    google.protobuf.Duration timeout = 3;
+  }
+  HTTP http = 1;
+  GRPC grpc = 2;
+}
+
+message Data {
+  message Database {
+    // Driver name registered with database/sql, e.g. "mysql".
+    string driver = 1;
+    // Driver-specific DSN. Keep credentials out of version control.
+    string source = 2;
+    reserved 3, 4;
+  }
+  message Redis {
+    string network = 1;
+    string addr = 2;
+    google.protobuf.Duration read_timeout = 3;
+    google.protobuf.Duration write_timeout = 4;
+  }
+  Database database = 1;
+  Redis redis = 2;
+}
+
+message Snowflake{
+  string start_time=1;
+  int64 machine_id=2;
+}
+
+message Registry{
+  message Consul{
+    string address=1;
+    string scheme=2;
+  }
+  Consul consul =1;
+}
+
+message AI {
+  string api_key = 1;
+  string model = 2;
+  string base_url = 3;
+}
+

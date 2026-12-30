@@ -1,0 +1,9 @@
+kafka:
+  brokers:
+    - "localhost:29092"
+  group_id: "review-job"
+  topic: "reviewdb_review_info"
+elasticsearch:
+  addresses:
+    - "http://127.0.0.1:9200"
+  index: "review"

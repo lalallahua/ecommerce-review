@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>回声 · 电商评价中心</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172c2a;--green:#086953;--line:#d8e2db;--paper:#f5f7f3;--muted:#586d66}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main,header{width:min(1080px,92%);margin:auto}
+header,.row,.brand,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;padding:22px 0;border-bottom:1px solid var(--line)}
+.brand{font-size:21px;font-weight:750;letter-spacing:1px}
+small,.muted{font-size:13px;color:var(--muted);font-weight:400}
+h1,h2,h3,p{margin:0 0 12px}
+h1{font-size:clamp(27px,4vw,42px);line-height:1.3;letter-spacing:-1px}
+h2{font-size:23px}
+h3{font-size:17px}
+button,input,select,textarea{font:inherit;border-radius:9px;padding:10px 14px}
+input,select,textarea{width:100%;color:var(--ink);background:white;border:1px solid #cddbd3;min-width:0}
+input:focus,textarea:focus,select:focus{outline:2px solid #68b9a5}
+button{cursor:pointer;font-weight:600;color:white;background:var(--green);border:1px solid transparent;transition:background .15s}
+button:hover{background:#094e41}
+button.alt{background:white;color:var(--green);border:1px solid var(--line)}
+button.alt:hover{background:#eaf3ed}
+button:disabled{opacity:.45;cursor:default}
+label{display:block;font-size:14px;margin:14px 0 5px;font-weight:600}
+label input,label select,label textarea{display:block;margin-top:6px;font-weight:400}
+input[type=checkbox]{display:inline;width:auto;accent-color:var(--green)}
+[hidden]{display:none!important}
+#gate{display:grid;grid-template-columns:1.12fr 1fr;gap:clamp(28px,6vw,80px);align-items:center;padding:7vh 0}
+.hero{padding:clamp(22px,4vw,46px);border-radius:25px;background:#103e35;color:white;overflow:hidden}
+.hero p{color:#c5dbd4;max-width:320px}
+.hero svg{width:100%;display:block;margin:18px auto 0}
+.tag{color:#c7ef89;font-size:12px;font-weight:bold;letter-spacing:2px;margin-bottom:18px}
+.panel,article{padding:25px;border:1px solid var(--line);border-radius:16px;background:white;box-shadow:0 5px 16px #1c402406}
+#access{padding:clamp(22px,4vw,40px)}
+#access button{width:100%;margin-top:18px}
+#access .link{color:var(--green);background:none;margin:6px 0 0;padding:6px}
+#desk{padding:36px 0}
+.spread{justify-content:space-between}
+#layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;margin:20px 0;align-items:start}
+aside{display:grid;gap:18px}
+article{margin-bottom:14px;overflow-wrap:anywhere}
+article p{white-space:pre-wrap;margin:16px 0}
+article button,nav button{padding:6px 12px;font-size:14px}
+nav{margin-bottom:12px}
+#keyword{flex:1;min-width:120px}
+#filter{margin-bottom:16px}
+#filter select{width:auto}
+#notice{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);max-width:94%;background:#163b32;color:white;box-shadow:0 5px 20px #0002;padding:12px 22px;border-radius:12px;z-index:5}
+.badge{background:#edf4ea;color:#326340;padding:4px 10px;font-size:13px;border-radius:8px}
+.stars{color:#b56a08;letter-spacing:2px}
+blockquote{background:#f1f6f3;margin:12px 0;padding:14px;border-left:3px solid #509b80}
+#askResult{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px}
+#store{overflow-wrap:anywhere}
+@media(max-width:780px){#gate,#layout{grid-template-columns:1fr}#gate{padding:24px 0}.hero svg,.hero .tag{display:none}.hero p{margin:0}.panel,article{padding:18px}header{padding:14px 0}.brand small{display:none}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#086953"/><path fill="#cdf090" d="M9 10h22v16H20l-7 5v-5H9z"/><path d="M14 16h12m-12 5h7" stroke="#086953" stroke-width="2.5"/></svg>回声 <small>电商评价中心</small></div>
+<div id="account" class="row" hidden><span id="who"></span><button class="alt" id="logout">退出登录</button></div>
+</header>
+<main>
+<section id="gate">
+<div class="hero">
+<div class="tag">ECHO / REVIEWS</div>
+<h1>每次购物，都有回声。</h1>
+<p>顾客分享体验，商家回应建议，运营跟进每一条评价和申诉。</p>
+<svg viewBox="0 0 408 268" role="img" aria-label="五星评价与商家回复">
+<circle cx="210" cy="145" r="121" fill="#225748"/><circle cx="210" cy="145" r="98" stroke="#508670" stroke-dasharray="4 7" fill="none"/>
+<g transform="rotate(-6 163 100)"><rect x="24" y="36" width="285" height="143" rx="16" fill="#f7faf2"/><circle cx="61" cy="72" r="16" fill="#b1d4c3"/><path d="M85 72h85" stroke="#355d51" stroke-width="10" stroke-linecap="round"/><text x="44" y="120" font-size="32" fill="#eda63b" letter-spacing="5">★★★★★</text><path d="M48 146h166" stroke="#dbe5dc" stroke-width="9" stroke-linecap="round"/></g>
+<g transform="rotate(5 290 175)"><path fill="#c7ef89" d="M178 144h190q16 0 16 16v54q0 16-16 16h-12v19l-26-19H178q-16 0-16-16v-54q0-16 16-16"/><circle cx="202" cy="185" r="20" fill="#15543e"/><path d="M193 186l6 6 12-14" stroke="white" fill="none" stroke-width="4"/><path d="M244 177h112m-112 18h71" stroke="#427f53" stroke-width="9" stroke-linecap="round"/></g>
+</svg>
+</div>
+<form id="access" class="panel">
+<h2 id="heading">登录评价中心</h2>
+<p class="muted">登录后进入你的角色工作台</p>
+<label>用户名<input name="username" required minlength="2" maxlength="32" autocomplete="username"></label>
+<label>密码<input name="password" type="password" required minlength="8" maxlength="32" autocomplete="current-password"></label>
+<div id="fields" hidden>
+<label>邮箱<input name="email" type="email" disabled></label>
+<label>角色<select name="role" disabled><option value="customer">顾客</option><option value="merchant">商家</option></select></label>
+</div>
+<button id="submit">登录</button><button type="button" class="link" id="toggle">还没有账号？立即注册</button>
+</form>
+</section>
+<section id="desk" hidden>
+<h1 id="title"></h1><p id="store" class="muted"></p>
+<div id="layout">
+<aside>
+<form class="panel" id="create" hidden>
+<h3>发表评价</h3>
+<label>订单号<input name="orderID" required pattern="[1-9][0-9]*" inputmode="numeric" placeholder="每个订单可评价一次"></label>
+<label>店铺 ID<input name="storeID" required pattern="[1-9][0-9]*" inputmode="numeric" placeholder="由商家提供"></label>
+<div class="row" id="scores"></div>
+<label>购物体验<textarea name="content" required minlength="2" maxlength="200" rows="3" placeholder="商品和服务怎么样？"></textarea></label>
+<label><input type="checkbox" name="anonymous"> 匿名发表</label>
+<button>提交评价</button>
+</form>
+<div id="guide" class="panel" hidden></div>
+<details class="panel"><summary>AI 评价助手</summary>
+<form id="ask"><label>询问评价数据<textarea name="query" required placeholder="最近有哪些低分评价？"></textarea></label><button>发送</button><div id="askResult"></div></form></details>
+</aside>
+<div>
+<nav id="tabs" hidden><button id="reviews">待审评价</button><button id="appeals" class="alt">待审申诉</button></nav>
+<form id="filter" class="row"><input id="keyword" aria-label="关键词" placeholder="搜索评价内容"><select id="sort" aria-label="排序"><option value="0">最近发表</option><option value="1">评分从高到低</option><option value="2">评分从低到高</option></select><button>查询</button></form>
+<div id="list"></div>
+<div class="row spread"><button class="alt" id="prev">上一页</button><small id="page"></small><button class="alt" id="next">下一页</button></div>
+</div>
+</div>
+</section>
+<div id="notice" role="status" hidden></div>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const roles={customer:'顾客',merchant:'商家',reviewer:'运营'}
+const statusText={10:'待审核',20:'已发布',30:'已驳回',40:'已隐藏'}
+let token=sessionStorage.getItem('token'),user,page=1,appeals=false,timer
+function notice(text){
+ $('notice').textContent=text
+ $('notice').hidden=false
+ clearTimeout(timer)
+ timer=setTimeout(()=>$('notice').hidden=true,3500)
+}
+function exit(){
+ sessionStorage.removeItem('token')
+ location.reload()
+}
+async function api(path,body){
+ const headers={'Content-Type':'application/json'}
+ if(token)headers.Authorization='Bearer '+token
+ const r=await fetch(path,{headers,method:body?'POST':'GET',body:JSON.stringify(body)})
+ const data=await r.json()
+ if(!r.ok){
+  if(r.status===401&&token)exit()
+  throw Error(data.message||'请求失败')
+ }
+ return data
+}
+function run(fn){
+ return async e=>{
+  e?.preventDefault()
+  const btn=e?.submitter
+  if(btn)btn.disabled=true
+  try{await fn(e)}catch(err){notice(err.message)}
+  finally{if(btn)btn.disabled=false}
+ }
+}
+function node(tag,text,cls){
+ const el=document.createElement(tag)
+ if(text!=null)el.textContent=text
+ if(cls)el.className=cls
+ return el
+}
+$('toggle').onclick=()=>{
+ const register=$('fields').hidden
+ $('fields').hidden=!register
+ for(const el of $('fields').querySelectorAll('input,select'))el.disabled=!register
+ $('access').elements.email.required=register
+ $('heading').textContent=register?'创建账号':'登录评价中心'
+ $('submit').textContent=register?'注册并登录':'登录'
+ $('toggle').textContent=register?'已有账号？返回登录':'还没有账号？立即注册'
+}
+$('access').onsubmit=run(async()=>{
+ const fields=Object.fromEntries(new FormData($('access')))
+ if(!$('fields').hidden)await api('/v1/user/register',fields)
+ const login=await api('/v1/user/login',{username:fields.username,password:fields.password})
+ sessionStorage.setItem('token',login.token)
+ token=login.token
+ $('access').reset()
+ await openDesk()
+})
+$('logout').onclick=exit
+for(const [name,label] of [['score','商品'],['serviceScore','服务'],['expressScore','物流']]){
+ const wrap=node('label',label),select=node('select')
+ select.name=name
+ for(let n=5;n>0;n--)select.add(new Option(n+' 星',n))
+ wrap.append(select)
+ $('scores').append(wrap)
+}
+async function openDesk(){
+ const encoded=token.split('.')[1].replaceAll('-','+').replaceAll('_','/')
+ user=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))))
+ $('who').textContent=user.username+' · '+roles[user.role]
+ $('gate').hidden=true
+ $('desk').hidden=$('account').hidden=false
+ $('title').textContent={customer:'我的评价',merchant:'店铺评价',reviewer:'审核工作台'}[user.role]
+ $('store').textContent=user.store_id?'店铺 ID  '+user.store_id:'用户 ID  '+user.user_id
+ $('create').hidden=user.role!=='customer'
+ $('guide').hidden=user.role==='customer'
+ $('guide').replaceChildren(node('h3',roles[user.role]+'工作台'),node('p',user.role==='merchant'?'可将店铺 ID 发给顾客。这里展示已发布的评价，每条可回复或申诉一次。':'处理待审评价与申诉。通过申诉后，原评价将从店铺中隐藏。','muted'))
+ $('tabs').hidden=user.role!=='reviewer'
+ await load()
+}
+$('create').onsubmit=run(async()=>{
+ const form=$('create'),body=Object.fromEntries(new FormData(form))
+ body.anonymous=form.elements.anonymous.checked
+ for(const k of ['score','expressScore','serviceScore'])body[k]=Number(body[k])
+ await api('/v1/review',body)
+ form.reset()
+ notice('已提交，等待审核')
+ $('keyword').value=''
+ page=1
+ await load()
+})
+function render(v){
+ const item=node('article'),head=node('div',null,'row spread')
+ const id=appeals?v.appealID:v.reviewID
+ head.append(node('strong',appeals?v.reason:'★'.repeat(v.score)+'☆'.repeat(5-v.score),appeals?'':'stars'),node('span',statusText[v.status],'badge'))
+ item.append(head,node('p',v.content),node('small','评价 '+v.reviewID+' · 店铺 '+v.storeID))
+ if(v.reply)item.append(node('blockquote','商家回复　'+v.reply))
+ const actions=node('div',null,'row')
+ actions.style.marginTop='12px'
+ function action(name,handler,cls){
+  const b=node('button',name,cls)
+  b.onclick=run(async()=>{if(await handler()){notice('操作成功');await load()}})
+  actions.append(b)
+ }
+ if(user.role==='merchant'){
+  if(!v.reply)action('回复',()=>{
+   const content=prompt('回复内容（2 至 200 字）')
+   if(content)return api('/v1/review/reply',{reviewID:id,storeID:user.store_id,content})
+  })
+  action('发起申诉',()=>{
+   const reason=prompt('申诉原因')
+   if(!reason)return
+   const content=prompt('补充说明')
+   if(content)return api('/v1/review/appeal',{reviewID:id,storeID:user.store_id,reason,content})
+  },'alt')
+ }
+ if(user.role==='reviewer'){
+  for(const [status,label] of [[20,'通过'],[30,'驳回']])action(label,()=>{
+   const opReason=prompt(label+'原因',status===20?'核实通过':'')
+   if(opReason)return api(appeals?'/v1/appeal/audit':'/v1/review/audit',{[appeals?'appealID':'reviewID']:id,status,opReason})
+  },status===30?'alt':'')
+ }
+ if(actions.childNodes.length)item.append(actions)
+ return item
+}
+async function load(){
+ const q=new URLSearchParams({page,size:8})
+ if(user.role==='reviewer')q.set('status',10)
+ if(!appeals){
+  q.set('keyword',$('keyword').value.trim())
+  if($('sort').value!=='0')q.set('sortBy','SORT_BY_SCORE')
+  if($('sort').value==='2')q.set('sortOrder','ASC')
+ }
+ const {list=[]}=await api((appeals?'/v1/appeals/status?':'/v1/reviews?')+q)
+ if(!list.length&&page>1){page--;return load()}
+ $('list').replaceChildren(...list.map(render))
+ if(!list.length)$('list').append(node('div',appeals?'暂无待审申诉':'暂无符合条件的评价','panel muted'))
+ $('page').textContent='第 '+page+' 页'
+ $('prev').disabled=page===1
+ $('next').disabled=list.length<8
+}
+$('filter').onsubmit=run(()=>{page=1;return load()})
+$('prev').onclick=run(()=>{page--;return load()})
+$('next').onclick=run(()=>{page++;return load()})
+for(const id of ['reviews','appeals'])$(id).onclick=run(()=>{
+ appeals=id==='appeals'
+ $('reviews').classList.toggle('alt',appeals)
+ $('appeals').classList.toggle('alt',!appeals)
+ $('filter').hidden=appeals
+ page=1
+ return load()
+})
+const sessionId=crypto.randomUUID()
+$('ask').onsubmit=run(async()=>{
+ const query=$('ask').elements.query.value
+ const data=await api('/ai/v1/agent/process',{sessionId,query})
+ $('askResult').textContent=data.toolCall?(await api('/ai/v1/agent/call_tool',{...data.toolCall,originalQuery:query})).result:data.finalAnswer
+})
+if(token)run(openDesk)()
+</script>
+</body>
+</html>

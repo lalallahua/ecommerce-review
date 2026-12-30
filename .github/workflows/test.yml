@@ -1,0 +1,25 @@
+name: Go tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - run: go vet ./...
+      - name: Test HTTP and gRPC with MySQL and Redis
+        run: |
+          pwsh -File scripts/init-env.ps1
+          docker compose up -d --wait
+          go build -o ./bin/ ./review-service/cmd/... ./review-b/cmd/... ./review-o/cmd/...
+          ./bin/seed
+          ./bin/review-service &
+          ./bin/review-b &
+          ./bin/review-o &
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8482/ > /dev/null
+          python3 scripts/smoke.py

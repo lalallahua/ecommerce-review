@@ -1,0 +1,14 @@
+.local/
+.idea/
+.vscode/
+learn-consul-docker/
+.env
+.env.*
+!.env.example
+bin/
+*.exe
+*.log
+*.key
+*.pem
+*.out
+.DS_Store

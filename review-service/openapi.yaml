@@ -1,0 +1,875 @@
+# Generated with protoc-gen-openapi
+# https://github.com/google/gnostic/tree/master/cmd/protoc-gen-openapi
+
+openapi: 3.0.3
+info:
+    title: ""
+    version: 0.0.1
+paths:
+    /ai/v1/agent/call_tool:
+        post:
+            tags:
+                - AgentService
+            description: 执行具体工具
+            operationId: AgentService_CallTool
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.ai.v1.CallToolRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.ai.v1.CallToolResponse'
+    /ai/v1/agent/process:
+        post:
+            tags:
+                - AgentService
+            description: 处理用户自然语言查询
+            operationId: AgentService_Process
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.ai.v1.ProcessRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.ai.v1.ProcessResponse'
+    /v1/appeal/audit:
+        post:
+            tags:
+                - Review
+            description: O端评论申诉审核
+            operationId: Review_AuditAppeal
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.review.v1.AuditAppealRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.review.v1.AuditAppealReply'
+    /v1/appeals/status:
+        get:
+            tags:
+                - Review
+            description: 根据状态获取申诉列表（分页）
+            operationId: Review_ListAppealsByStatus
+            parameters:
+                - name: status
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: size
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.review.v1.ListAppealsByStatusReply'
+    /v1/cache/reset:
+        post:
+            tags:
+                - Review
+            description: 重置缓存统计
+            operationId: Review_ResetCacheStats
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.review.v1.ResetCacheStatsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.review.v1.ResetCacheStatsReply'
+    /v1/cache/stats:
+        get:
+            tags:
+                - Review
+            description: 获取缓存统计信息
+            operationId: Review_GetCacheStats
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.review.v1.GetCacheStatsReply'
+    /v1/review:
+        post:
+            tags:
+                - Review
+            description: C端创建评论
+            operationId: Review_CreateReview
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.review.v1.CreateReviewRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.review.v1.CreateReviewReply'
+    /v1/review/appeal:
+        post:
+            tags:
+                - Review
+            description: B端申诉评论
+            operationId: Review_AppealReview
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.review.v1.AppealReviewRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.review.v1.AppealReviewReply'
+    /v1/review/audit:
+        post:
+            tags:
+                - Review
+            description: O端审核评论
+            operationId: Review_AuditReview
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.review.v1.AuditReviewRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.review.v1.AuditReviewReply'
+    /v1/review/reply:
+        post:
+            tags:
+                - Review
+            description: B端回复评论
+            operationId: Review_ReplyReview
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.review.v1.ReplyReviewRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.review.v1.ReplyReviewReply'
+    /v1/review/store/{storeID}:
+        get:
+            tags:
+                - Review
+            description: 根据商家ID获取评论列表（分页）
+            operationId: Review_ListReviewByStoreID
+            parameters:
+                - name: storeID
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: size
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.review.v1.ListReviewByStoreIDReply'
+    /v1/review/user/{userID}:
+        get:
+            tags:
+                - Review
+            description: 根据用户ID获取评论列表（分页）
+            operationId: Review_ListReviewByUserID
+            parameters:
+                - name: userID
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: size
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.review.v1.ListReviewByUserIDReply'
+    /v1/review/{reviewID}:
+        get:
+            tags:
+                - Review
+            description: C端获取评论
+            operationId: Review_GetReview
+            parameters:
+                - name: reviewID
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.review.v1.GetReviewReply'
+    /v1/reviews:
+        get:
+            tags:
+                - Review
+            description: 通用评论筛选与排序列表
+            operationId: Review_ListReviews
+            parameters:
+                - name: userID
+                  in: query
+                  schema:
+                    type: string
+                - name: storeID
+                  in: query
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: minScore
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: maxScore
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: keyword
+                  in: query
+                  schema:
+                    type: string
+                - name: sortBy
+                  in: query
+                  schema:
+                    type: integer
+                    format: enum
+                - name: sortOrder
+                  in: query
+                  schema:
+                    type: integer
+                    format: enum
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: size
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.review.v1.ListReviewByUserIDReply'
+    /v1/reviews/status:
+        get:
+            tags:
+                - Review
+            description: 根据状态获取评论列表（分页）
+            operationId: Review_ListReviewsByStatus
+            parameters:
+                - name: status
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: size
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.review.v1.ListReviewByUserIDReply'
+    /v1/user/list:
+        get:
+            tags:
+                - User
+            description: 获取用户列表
+            operationId: User_GetUserList
+            parameters:
+                - name: offset
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: limit
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.user.v1.GetUserListReply'
+    /v1/user/login:
+        post:
+            tags:
+                - User
+            description: 用户登录
+            operationId: User_Login
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.user.v1.LoginRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.user.v1.LoginReply'
+    /v1/user/register:
+        post:
+            tags:
+                - User
+            description: 用户注册
+            operationId: User_Register
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.user.v1.RegisterRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.user.v1.RegisterReply'
+    /v1/user/{userID}:
+        get:
+            tags:
+                - User
+            description: 获取用户信息
+            operationId: User_GetUserInfo
+            parameters:
+                - name: userID
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.user.v1.GetUserInfoReply'
+        put:
+            tags:
+                - User
+            description: 更新用户信息
+            operationId: User_UpdateUserInfo
+            parameters:
+                - name: userID
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/api.user.v1.UpdateUserInfoRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.user.v1.UpdateUserInfoReply'
+        delete:
+            tags:
+                - User
+            description: 删除用户
+            operationId: User_DeleteUser
+            parameters:
+                - name: userID
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/api.user.v1.DeleteUserReply'
+components:
+    schemas:
+        api.ai.v1.CallToolRequest:
+            type: object
+            properties:
+                toolName:
+                    type: string
+                arguments:
+                    type: string
+                originalQuery:
+                    type: string
+        api.ai.v1.CallToolResponse:
+            type: object
+            properties:
+                result:
+                    type: string
+        api.ai.v1.ProcessRequest:
+            type: object
+            properties:
+                sessionId:
+                    type: string
+                query:
+                    type: string
+        api.ai.v1.ProcessResponse:
+            type: object
+            properties:
+                thought:
+                    type: string
+                toolCall:
+                    $ref: '#/components/schemas/api.ai.v1.ToolCall'
+                finalAnswer:
+                    type: string
+        api.ai.v1.ToolCall:
+            type: object
+            properties:
+                toolName:
+                    type: string
+                arguments:
+                    type: string
+        api.review.v1.AppealInfo:
+            type: object
+            properties:
+                appealID:
+                    type: string
+                reviewID:
+                    type: string
+                storeID:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
+                reason:
+                    type: string
+                content:
+                    type: string
+                picInfo:
+                    type: string
+                videoInfo:
+                    type: string
+            description: 申诉信息
+        api.review.v1.AppealReviewReply:
+            type: object
+            properties:
+                appealID:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
+            description: 申诉评论回复
+        api.review.v1.AppealReviewRequest:
+            type: object
+            properties:
+                reviewID:
+                    type: string
+                storeID:
+                    type: string
+                reason:
+                    type: string
+                content:
+                    type: string
+                picInfo:
+                    type: string
+                videoInfo:
+                    type: string
+            description: 申诉评论请求
+        api.review.v1.AuditAppealReply:
+            type: object
+            properties:
+                appealID:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
+            description: 审核申诉回复
+        api.review.v1.AuditAppealRequest:
+            type: object
+            properties:
+                appealID:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
+                opUser:
+                    type: string
+                opReason:
+                    type: string
+                opRemarks:
+                    type: string
+            description: 审核申诉请求
+        api.review.v1.AuditReviewReply:
+            type: object
+            properties:
+                reviewID:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
+            description: 审核评论回复
+        api.review.v1.AuditReviewRequest:
+            type: object
+            properties:
+                reviewID:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
+                opUser:
+                    type: string
+                opReason:
+                    type: string
+                opRemarks:
+                    type: string
+            description: 审核评论请求
+        api.review.v1.CacheStats:
+            type: object
+            properties:
+                localHits:
+                    type: string
+                redisHits:
+                    type: string
+                esHits:
+                    type: string
+                totalReqs:
+                    type: string
+                mysqlHits:
+                    type: string
+                localHitRate:
+                    type: number
+                    format: double
+                redisHitRate:
+                    type: number
+                    format: double
+                totalHitRate:
+                    type: number
+                    format: double
+            description: 缓存统计信息
+        api.review.v1.CreateReviewReply:
+            type: object
+            properties:
+                reviewInfo:
+                    $ref: '#/components/schemas/api.review.v1.ReviewInfo'
+            description: 创建评论回复
+        api.review.v1.CreateReviewRequest:
+            type: object
+            properties:
+                userID:
+                    type: string
+                orderID:
+                    type: string
+                storeID:
+                    type: string
+                score:
+                    type: integer
+                    format: int32
+                serviceScore:
+                    type: integer
+                    format: int32
+                expressScore:
+                    type: integer
+                    format: int32
+                content:
+                    type: string
+                picInfo:
+                    type: string
+                videoInfo:
+                    type: string
+                anonymous:
+                    type: boolean
+            description: 创建评论请求
+        api.review.v1.GetCacheStatsReply:
+            type: object
+            properties:
+                stats:
+                    $ref: '#/components/schemas/api.review.v1.CacheStats'
+            description: 获取缓存统计回复
+        api.review.v1.GetReviewReply:
+            type: object
+            properties:
+                reviewInfo:
+                    $ref: '#/components/schemas/api.review.v1.ReviewInfo'
+            description: 获取评论回复
+        api.review.v1.ListAppealsByStatusReply:
+            type: object
+            properties:
+                list:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/api.review.v1.AppealInfo'
+            description: 根据状态获取申诉列表回复
+        api.review.v1.ListReviewByStoreIDReply:
+            type: object
+            properties:
+                list:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/api.review.v1.ReviewInfo'
+            description: 根据商家ID获取评论列表（分页）回复
+        api.review.v1.ListReviewByUserIDReply:
+            type: object
+            properties:
+                list:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/api.review.v1.ReviewInfo'
+            description: 根据用户ID获取评论列表（分页）回复
+        api.review.v1.ReplyReviewReply:
+            type: object
+            properties:
+                replyID:
+                    type: string
+            description: 回复评论回复
+        api.review.v1.ReplyReviewRequest:
+            type: object
+            properties:
+                reviewID:
+                    type: string
+                storeID:
+                    type: string
+                content:
+                    type: string
+                picInfo:
+                    type: string
+                videoInfo:
+                    type: string
+        api.review.v1.ResetCacheStatsReply:
+            type: object
+            properties:
+                success:
+                    type: boolean
+                message:
+                    type: string
+            description: 重置缓存统计回复
+        api.review.v1.ResetCacheStatsRequest:
+            type: object
+            properties: {}
+            description: 重置缓存统计请求
+        api.review.v1.ReviewInfo:
+            type: object
+            properties:
+                reviewID:
+                    type: string
+                userID:
+                    type: string
+                orderID:
+                    type: string
+                storeID:
+                    type: string
+                score:
+                    type: integer
+                    format: int32
+                serviceScore:
+                    type: integer
+                    format: int32
+                expressScore:
+                    type: integer
+                    format: int32
+                content:
+                    type: string
+                picInfo:
+                    type: string
+                videoInfo:
+                    type: string
+                status:
+                    type: integer
+                    format: int32
+                reply:
+                    type: string
+                anonymous:
+                    type: boolean
+            description: 评论信息
+        api.user.v1.DeleteUserReply:
+            type: object
+            properties:
+                success:
+                    type: boolean
+                message:
+                    type: string
+        api.user.v1.GetUserInfoReply:
+            type: object
+            properties:
+                userInfo:
+                    $ref: '#/components/schemas/api.user.v1.UserInfo'
+                message:
+                    type: string
+        api.user.v1.GetUserListReply:
+            type: object
+            properties:
+                users:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/api.user.v1.UserInfo'
+                total:
+                    type: string
+        api.user.v1.LoginReply:
+            type: object
+            properties:
+                token:
+                    type: string
+                message:
+                    type: string
+        api.user.v1.LoginRequest:
+            type: object
+            properties:
+                username:
+                    type: string
+                password:
+                    type: string
+        api.user.v1.RegisterReply:
+            type: object
+            properties:
+                success:
+                    type: boolean
+                message:
+                    type: string
+        api.user.v1.RegisterRequest:
+            type: object
+            properties:
+                username:
+                    type: string
+                password:
+                    type: string
+                email:
+                    type: string
+                role:
+                    type: string
+        api.user.v1.UpdateUserInfoReply:
+            type: object
+            properties:
+                success:
+                    type: boolean
+                message:
+                    type: string
+        api.user.v1.UpdateUserInfoRequest:
+            type: object
+            properties:
+                userID:
+                    type: string
+                username:
+                    type: string
+                email:
+                    type: string
+        api.user.v1.UserInfo:
+            type: object
+            properties:
+                userID:
+                    type: string
+                username:
+                    type: string
+                email:
+                    type: string
+                role:
+                    type: string
+                createdAt:
+                    type: string
+                updatedAt:
+                    type: string
+tags:
+    - name: AgentService
+      description: AI Agent 服务
+    - name: Review
+      description: 定义评论服务
+    - name: User
+      description: 定义用户服务

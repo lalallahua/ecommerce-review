@@ -1,0 +1,11 @@
+server:
+  http:
+    addr: 127.0.0.1:8484
+    timeout: 5s
+  grpc:
+    addr: 127.0.0.1:9494
+    timeout: 5s
+registry:
+  consul:
+    address: ""
+    scheme: http

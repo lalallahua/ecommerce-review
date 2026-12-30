@@ -1,0 +1,27 @@
+server:
+  http:
+    addr: 127.0.0.1:8482
+    timeout: 30s
+  grpc:
+    addr: 127.0.0.1:9492
+    timeout: 15s
+data:
+  database:
+    driver: mysql
+    source: ""
+  redis:
+    addr: 127.0.0.1:6379
+    read_timeout: 0.2s
+    write_timeout: 0.2s
+snowflake:
+  start_time: "2026-12-01"
+  machine_id: 1
+ai:
+  api_key: ""
+  model: qwen-turbo
+  base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+
+registry:
+  consul:
+    address: ""
+    scheme: http
