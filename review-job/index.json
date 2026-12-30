@@ -1,0 +1,16 @@
+{
+  "settings": {"number_of_shards": 1, "number_of_replicas": 0},
+  "mappings": {
+    "properties": {
+      "review_id": {"type": "keyword"},
+      "store_id": {"type": "keyword"},
+      "order_id": {"type": "keyword"},
+      "user_id": {"type": "keyword"},
+      "content": {"type": "text"},
+      "status": {"type": "integer"},
+      "score": {"type": "integer"},
+      "service_score": {"type": "integer"},
+      "express_score": {"type": "integer"}
+    }
+  }
+}

@@ -74,6 +74,29 @@ flowchart LR
 - 启用 AI 时，将根目录 `.env` 的 `ENABLE_AI` 设为 `true`，提供 `QWEN_API_KEY` 并重启。也支持既有的 `review-service/.env`。启用后评价文本、用户提问与工具查询结果会发送给模型服务，可能产生费用。模型调用失败或没有明确结论时保留待审状态。会话历史在进程内按用户和会话隔离。
 - 按 [后台配置](review-job/configs/config.yaml) 准备 Kafka、外部 Canal 和 Elasticsearch 后，执行 `go run ./review-job/cmd/review-job`。任务消费 `review_info` 的全行 INSERT、UPDATE、DELETE，按评价 ID 覆盖写入或删除，整条消息成功后提交 offset。失败时退出，重启后重放未提交消息。默认 Compose 只提供 MySQL 与 Redis，主服务查询不依赖搜索索引。
 
+## Kafka 与 Elasticsearch 联调
+
+从项目根目录运行。需要 Docker Compose、Go、PowerShell 和 Python 3。脚本会启动单节点 Kafka 3.9.1 与 Elasticsearch 8.17.3，创建主题及[索引映射](review-job/index.json)，再启动本机消费者。两个容器只向本机开放端口，配置仅用于开发。
+
+```powershell
+./scripts/start-search.ps1
+python scripts/search_smoke.py
+```
+
+脚本把带唯一 ID 的 Canal 格式测试事件发往 `reviewdb_review_info`。它依次检查新增、更新后的中文短语与评分过滤、删除后的搜索结果，以及 `review-job` 消费组的积压量。测试只删除自己创建的文档。Kafka 和 Elasticsearch 使用实际容器。若要同步业务库，需要另外将 Canal 的 MySQL 变更流接入同一主题。
+
+如需检查故障重放，可在测试环境停止 Elasticsearch，发送一条消息，观察 `.local/review-job.err.log` 的分区与偏移量。恢复 Elasticsearch 后再次执行启动脚本，消费者会处理未提交的消息。停止演示时执行 `./scripts/stop.ps1` 和 `docker compose -f compose.search.yaml stop`。
+
+## 外部 AI 联调
+
+默认模型为 `qwen-flash`，配置位于 [config.yaml](review-service/configs/config.yaml)。按上面的说明启用 AI，准备好演示商家账号后运行以下命令。
+
+```powershell
+python scripts/ai_smoke.py
+```
+
+脚本默认请求本机 8482 端口，可通过 `REVIEW_AI_URL` 指向单独的本地实例。每次运行会创建一个测试顾客并发表两条合成评价，调用模型做问答、正常内容和广告审核、工具选择及结果摘要。测试需要可用的通义千问密钥并消耗模型额度，因此不在默认 CI 中运行。运行下面的人工审核测试前，请关闭自动审核并重启主服务。
+
 ## 测试与开发
 
 ```powershell

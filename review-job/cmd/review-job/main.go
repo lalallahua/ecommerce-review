@@ -2,12 +2,14 @@ package main
 
 import (
 	"flag"
+	"log/slog"
+	"os"
+
 	"github.com/go-kratos/kratos/v3"
 	"github.com/go-kratos/kratos/v3/config"
 	"github.com/go-kratos/kratos/v3/config/file"
 	"github.com/lalallahua/ecommerce-review/review-job/internal/conf"
 	"github.com/lalallahua/ecommerce-review/review-job/internal/job"
-	"log/slog"
 )
 
 func newApp(logger *slog.Logger, worker *job.JobWorker) *kratos.App {
@@ -31,6 +33,7 @@ func main() {
 	}
 
 	if err := app.Run(); err != nil {
-		panic(err)
+		slog.Error("review-job stopped", "error", err)
+		os.Exit(1)
 	}
 }

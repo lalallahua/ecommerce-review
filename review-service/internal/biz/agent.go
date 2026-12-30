@@ -235,7 +235,7 @@ func buildSystemPromptWithMemory(tools string, history []message, query string) 
 请严格按照以下格式输出JSON：
 {
 
-  "tool_call": { "tool_name": "...", "arguments": "{...}" }
+  "tool_call": { "tool_name": "...", "arguments": {} }
 }
 或者
 {
@@ -328,8 +328,8 @@ func getToolsForRole(role string) string {
 
 type llmOutput struct {
 	ToolCall *struct {
-		ToolName  string `json:"tool_name"`
-		Arguments string `json:"arguments"`
+		ToolName  string          `json:"tool_name"`
+		Arguments json.RawMessage `json:"arguments"`
 	} `json:"tool_call,omitempty"`
 	FinalAnswer string `json:"final_answer,omitempty"`
 }
@@ -342,22 +342,20 @@ func parseLLMResponse(response string) (*AgentResult, error) {
 	var output llmOutput
 	err := json.Unmarshal([]byte(sanitizedResponse), &output)
 	if err != nil {
-		return &AgentResult{
-
-			FinalAnswer: response,
-		}, nil
+		return &AgentResult{FinalAnswer: response}, nil
 	}
 
-	resp := &AgentResult{
+	resp := &AgentResult{FinalAnswer: output.FinalAnswer}
 
-		FinalAnswer: output.FinalAnswer,
-	}
-
-	if output.ToolCall != nil {
-		resp.ToolCall = &AgentCall{
-			ToolName:  output.ToolCall.ToolName,
-			Arguments: output.ToolCall.Arguments,
+	if call := output.ToolCall; call != nil {
+		// 模型可返回 JSON 对象或已序列化的参数，API 统一传递字符串。
+		args := string(call.Arguments)
+		if strings.HasPrefix(args, `"`) {
+			if err := json.Unmarshal(call.Arguments, &args); err != nil {
+				return nil, err
+			}
 		}
+		resp.ToolCall = &AgentCall{ToolName: call.ToolName, Arguments: args}
 	}
 
 	return resp, nil

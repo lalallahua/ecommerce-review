@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 Set-Location "$PSScriptRoot/.."
-foreach ($app in 'review-b','review-o','review-service') {
+foreach ($app in 'review-b','review-o','review-service','review-job') {
     $path = ".local\$app.pid"
     if (!(Test-Path $path)) { continue }
     $proc = Get-Process -Id (Get-Content $path) -ErrorAction SilentlyContinue

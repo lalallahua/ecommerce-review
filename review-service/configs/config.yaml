@@ -18,7 +18,7 @@ snowflake:
   machine_id: 1
 ai:
   api_key: ""
-  model: qwen-turbo
+  model: qwen-flash
   base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
 
 registry:
