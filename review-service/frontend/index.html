@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>回声 · 电商评价中心</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23086953'/%3E%3Cpath fill='%23cdf090' d='M9 10h22v16H20l-7 5v-5H9z'/%3E%3Cpath d='M14 16h12m-12 5h7' stroke='%23086953' stroke-width='2.5'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}
 :root{--ink:#172c2a;--green:#086953;--line:#d8e2db;--paper:#f5f7f3;--muted:#586d66}
@@ -31,6 +32,7 @@ input[type=checkbox]{display:inline;width:auto;accent-color:var(--green)}
 [hidden]{display:none!important}
 #gate{display:grid;grid-template-columns:1.12fr 1fr;gap:clamp(28px,6vw,80px);align-items:center;padding:7vh 0}
 .hero{padding:clamp(22px,4vw,46px);border-radius:25px;background:#103e35;color:white;overflow:hidden}
+.hero h1{font-size:clamp(22px,3.55vw,42px)}
 .hero p{color:#c5dbd4;max-width:320px}
 .hero svg{width:100%;display:block;margin:18px auto 0}
 .tag{color:#c7ef89;font-size:12px;font-weight:bold;letter-spacing:2px;margin-bottom:18px}
@@ -51,11 +53,22 @@ nav{margin-bottom:12px}
 #filter select{width:auto}
 #notice{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);max-width:94%;background:#163b32;color:white;box-shadow:0 5px 20px #0002;padding:12px 22px;border-radius:12px;z-index:5}
 .badge{background:#edf4ea;color:#326340;padding:4px 10px;font-size:13px;border-radius:8px}
+.badge[data-status="10"]{background:#fff4d9;color:#895000}
+.badge[data-status="30"]{background:#ffebe6;color:#a03626}
+.badge[data-status="40"]{background:#eef0f1;color:#495460}
+.ids{display:flex;flex-wrap:wrap;gap:2px 16px}
+.ids span{white-space:nowrap}
+#who{overflow-wrap:anywhere}
+#scores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#scores select{padding-inline:8px}
 .stars{color:#b56a08;letter-spacing:2px}
 blockquote{background:#f1f6f3;margin:12px 0;padding:14px;border-left:3px solid #509b80}
 #askResult{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px}
+summary{cursor:pointer;color:var(--green);font-weight:600}
 #store{overflow-wrap:anywhere}
 @media(max-width:780px){#gate,#layout{grid-template-columns:1fr}#gate{padding:24px 0}.hero svg,.hero .tag{display:none}.hero p{margin:0}.panel,article{padding:18px}header{padding:14px 0}.brand small{display:none}}
+@media(max-width:780px){.hero h1{font-size:min(7vw,30px)}}
+@media(max-width:380px){#keyword{flex-basis:100%}#sort{flex:1}}
 </style>
 </head>
 <body>
@@ -91,6 +104,8 @@ blockquote{background:#f1f6f3;margin:12px 0;padding:14px;border-left:3px solid #
 <h1 id="title"></h1><p id="store" class="muted"></p>
 <div id="layout">
 <aside>
+<details class="panel"><summary>AI 评价助手</summary>
+<form id="ask"><label>询问评价数据<textarea name="query" required placeholder="最近有哪些低分评价？"></textarea></label><button>发送</button><div id="askResult" aria-live="polite"></div></form></details>
 <form class="panel" id="create" hidden>
 <h3>发表评价</h3>
 <label>订单号<input name="orderID" required pattern="[1-9][0-9]*" inputmode="numeric" placeholder="每个订单可评价一次"></label>
@@ -101,8 +116,6 @@ blockquote{background:#f1f6f3;margin:12px 0;padding:14px;border-left:3px solid #
 <button>提交评价</button>
 </form>
 <div id="guide" class="panel" hidden></div>
-<details class="panel"><summary>AI 评价助手</summary>
-<form id="ask"><label>询问评价数据<textarea name="query" required placeholder="最近有哪些低分评价？"></textarea></label><button>发送</button><div id="askResult"></div></form></details>
 </aside>
 <div>
 <nav id="tabs" hidden><button id="reviews">待审评价</button><button id="appeals" class="alt">待审申诉</button></nav>
@@ -209,8 +222,12 @@ $('create').onsubmit=run(async()=>{
 function render(v){
  const item=node('article'),head=node('div',null,'row spread')
  const id=appeals?v.appealID:v.reviewID
- head.append(node('strong',appeals?v.reason:'★'.repeat(v.score)+'☆'.repeat(5-v.score),appeals?'':'stars'),node('span',statusText[v.status],'badge'))
- item.append(head,node('p',v.content),node('small','评价 '+v.reviewID+' · 店铺 '+v.storeID))
+ const badge=node('span',statusText[v.status],'badge')
+ badge.dataset.status=v.status
+ head.append(node('strong',appeals?v.reason:'★'.repeat(v.score)+'☆'.repeat(5-v.score),appeals?'':'stars'),badge)
+ const ids=node('small',null,'ids')
+ ids.append(node('span','评价 '+v.reviewID),node('span','店铺 '+v.storeID))
+ item.append(head,node('p',v.content),ids)
  if(v.reply)item.append(node('blockquote','商家回复　'+v.reply))
  const actions=node('div',null,'row')
  actions.style.marginTop='12px'
@@ -271,7 +288,9 @@ const sessionId=crypto.randomUUID()
 $('ask').onsubmit=run(async()=>{
  const query=$('ask').elements.query.value
  const data=await api('/ai/v1/agent/process',{sessionId,query})
- $('askResult').textContent=data.toolCall?(await api('/ai/v1/agent/call_tool',{...data.toolCall,originalQuery:query})).result:data.finalAnswer
+ const answer=data.toolCall?(await api('/ai/v1/agent/call_tool',{...data.toolCall,originalQuery:query})).result:data.finalAnswer
+ const parts=answer.split(/\*\*([^*\n]+)\*\*/g)
+ $('askResult').replaceChildren(...parts.map((part,i)=>i%2?node('strong',part):part))
 })
 if(token)run(openDesk)()
 </script>

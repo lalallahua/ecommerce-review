@@ -2,6 +2,10 @@
 
 基于 Go、Kratos v3、MySQL 和 Redis 的电商评价系统。顾客发表评价，商家回复或申诉，运营负责处理待审内容。浏览器工作台内嵌在 Go 二进制中，无需安装前端工具链。
 
+![商家按评分检索评价并回复顾客](docs/screenshots/merchant.png)
+
+[顾客端手机视图](docs/screenshots/customer-mobile.png) · [运营审核](docs/screenshots/operator.png) · [AI 评价摘要](docs/screenshots/ai.png)
+
 ## 运行演示
 
 准备 Go 1.26.10、Docker Compose 和 PowerShell。以下命令在新克隆的仓库根目录执行。已有本地数据库时请看下一节。
@@ -107,6 +111,22 @@ python scripts/smoke.py
 ```
 
 联调脚本会写入两条新的演示评价，覆盖登录、身份绑定、匿名展示、重复提交、跨店权限、商家端 gRPC 转发、运营审核和申诉的两种结果。单元测试使用模拟 HTTP 服务验证索引写入失败时不会提交 Kafka offset。
+
+### Playwright 浏览器回归
+
+先启动 8482 端口的人工审核实例并准备 `demo_reviewer`。以下命令在 Windows 上使用独立虚拟环境与本机 Edge，无需打开个人浏览器配置。
+
+```powershell
+python -m venv .local/playwright
+./.local/playwright/Scripts/python.exe -m pip install playwright
+./.local/playwright/Scripts/python.exe scripts/browser_smoke.py
+```
+
+脚本用独立浏览器会话注册商家和顾客，发表两条匿名评价，验证运营审核、搜索排序、回复、申诉通过与驳回、刷新和手机视口退出。测试账号和评价保留在演示库中，截图保存在 `.local/browser/`。也可用 `--channel chrome` 指定本机 Chrome。
+
+若另有同库的 AI 实例监听 8582，可追加 `--ai`。该步骤使用本轮新建的测试顾客请求真实模型，验证工具调用和摘要，消耗模型额度。两个服务实例需使用不同的 HTTP、gRPC 端口和雪花节点编号。
+
+### 代码生成
 
 协议和生成代码一并提交。修改协议时，先准备 protoc 及 Go、gRPC、Kratos HTTP、validate、errors、OpenAPI 插件，再执行 `./scripts/generate.ps1`。修改依赖注入时执行以下命令。
 
