@@ -1,6 +1,6 @@
 # 回声 · 电商评价系统
 
-基于 Go、Kratos v3、MySQL 和 Redis 的电商评价系统。顾客发表评价，商家回复或申诉，运营负责处理待审内容。独立的 Go 进程订阅 MySQL binlog，通过 Kafka 将评价变更同步到 Elasticsearch。浏览器工作台内嵌在 Go 二进制中，无需安装前端工具链。
+基于 Go、Kratos v3、MySQL 和 Redis 的电商评价系统。顾客发表评价，商家回复或申诉，运营负责处理待审内容。Canal 订阅并解析 MySQL binlog，通过 Kafka 将评价变更同步到 Elasticsearch。浏览器工作台内嵌在 Go 二进制中，无需安装前端工具链。
 
 ![商家按评分检索评价并回复顾客](docs/screenshots/merchant.png)
 
@@ -52,8 +52,8 @@ flowchart LR
   R --> C[本地 LRU 与 Redis]
   R -. 审核与问答 .-> AI[LangChainGo · 通义千问]
   R -. Agent 关键词检索 .-> ES
-  DB -->|ROW binlog| CDC[review-cdc]
-  CDC -->|review_id 分区| K[Kafka]
+  DB -->|ROW binlog| Canal[Canal Server]
+  Canal -->|FlatMessage JSON| K[Kafka]
   K --> J[review-job]
   J --> ES[(Elasticsearch)]
 ```
@@ -63,7 +63,7 @@ flowchart LR
 | [review-service](review-service/openapi.yaml) | 8482 / 9492 | 账号、评价、审核、申诉、缓存统计与 AI 助手 |
 | [review-b](review-b/openapi.yaml) | 8483 / 9493 | 商家回复与申诉，转发登录令牌 |
 | [review-o](review-o/openapi.yaml) | 8484 / 9494 | 运营审核评价与申诉，转发登录令牌 |
-| [review-cdc](review-job/internal/data/binlog.go) | MySQL 复制客户端 | 回填已有评价，订阅 binlog，向 Kafka 发送变更 |
+| [Canal Server](compose.search.yaml) | MySQL 复制客户端 | 订阅并解析评价表的行变更，投递到 Kafka |
 | [review-job](review-job/internal/job/review.go) | Kafka 消费者 | 按评价 ID 更新或删除 Elasticsearch 文档 |
 
 工作台直接调用主服务，两个独立入口可通过联调脚本体验。除登录和注册外，业务接口使用 `Authorization: Bearer <token>`。HTTP 用 Protobuf JSON 表示消息，64 位 ID 在前端按字符串处理。
@@ -80,38 +80,38 @@ flowchart LR
 - 默认直连 `127.0.0.1:9492`。可在三个模块各自的 `configs/config.yaml` 设置 `registry.consul.address` 开启注册与发现。跨容器部署时需要调整服务监听地址和健康检查可达性。
 - 启用 AI 时，将根目录 `.env` 的 `ENABLE_AI` 设为 `true`，提供 `QWEN_API_KEY` 并重启。也支持既有的 `review-service/.env`。启用后评价文本、用户提问与工具查询结果会发送给模型服务，可能产生费用。模型调用失败或没有明确结论时保留待审状态。会话历史在进程内按用户和会话隔离。
 
-## MySQL binlog → Kafka → Elasticsearch
+## MySQL binlog → Canal → Kafka → Elasticsearch
 
-在上面的演示环境启动后，从项目根目录执行以下命令。脚本会启动单节点 Kafka 3.9.1 与 Elasticsearch 8.17.3，创建主题 `reviewdb_review_info` 和[索引映射](review-job/index.json)，再运行本机 `review-job` 和 `review-cdc`。两个容器只向本机开放端口，配置仅用于开发。工作台查询仍走缓存和 MySQL，搜索索引可以单独演示。
+启动 MySQL 后，从项目根目录执行以下命令。脚本启动 Kafka 3.9.1 和 Elasticsearch 8.17.3，创建主题 `reviewdb_review_info` 与[索引映射](review-job/index.json)，再启动 [Canal Server 1.1.8](https://github.com/alibaba/canal/releases/tag/canal-1.1.8) 官方容器和本机消费者 `review-job`。Canal 首次启动从当前 binlog 位置开始，演示时请先启动同步链路，再发表评价。已有索引会保留，历史评价需要单独导入空索引。
 
 ```powershell
 ./scripts/start-search.ps1
-go test -tags=integration -run TestReviewBinlog -count=1 -v ./review-job/internal/data
+go test -tags=integration -run TestCanalSearch -count=1 -v ./review-job/internal/job
 docker compose -f compose.search.yaml exec -T kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 --group review-job --describe
 ```
 
-[集成测试](review-job/internal/data/search_integration_test.go) 只写入 MySQL。它新增一条匿名评价，更新审核状态和正文，最后删除测试行。每一步都在 Elasticsearch 查询同一个 64 位 ID，检查匿名作者信息、中文短语和评分筛选。最后一条命令的 `LAG` 显示 Kafka 消费积压。
+[集成测试](review-job/internal/job/canal_integration_test.go) 只向 MySQL 写入测试数据。在 Elasticsearch 按同一个 64 位评价 ID 验证新增、正文与状态更新、中文短语和评分过滤、逻辑删除、恢复及物理删除。最后一条命令的 `LAG` 显示 Kafka 消费积压。
 
 ### 复制账号
 
-新环境运行 `init-env.ps1` 时会生成 `.env` 和 `.local/mysql-init/02-cdc.sql`。MySQL 8.4 首次初始化时会创建独立的 `review_cdc` 账号。两个文件都含本地凭据，已排除在 Git 之外。
+新环境运行 `init-env.ps1` 时会生成 `.env` 和 `.local/mysql-init/02-canal.sql`。MySQL 容器首次初始化时会创建独立的 `review_canal` 账号。两个文件都含本地凭据，已排除在 Git 之外。
 
 已有 MySQL 使用 8.4 或更新版本，开启 binlog，采用 `ROW` 和 `FULL` 行镜像。在数据库管理员会话中创建账号，替换示例中的来源地址和密码。复制权限能读取整个实例的 binlog，建议使用独立演示实例。
 
 ```sql
-CREATE USER 'review_cdc'@'来源地址' IDENTIFIED BY '随机密码';
-GRANT SELECT ON review_demo.review_info TO 'review_cdc'@'来源地址';
-GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'review_cdc'@'来源地址';
+CREATE USER 'review_canal'@'来源地址' IDENTIFIED BY '随机密码';
+GRANT SELECT ON review_demo.review_info TO 'review_canal'@'来源地址';
+GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'review_canal'@'来源地址';
 ```
 
-在根目录 `.env` 中添加 `MYSQL_CDC_DSN=review_cdc:随机密码@tcp(127.0.0.1:3306)/review_demo?charset=utf8mb4`，与 `MYSQL_DSN` 指向同一实例和库。复制客户端默认使用 server ID 18482，同一实例中必须唯一，可在单独运行 `go run ./review-job/cmd/review-cdc -server-id 18483` 时指定。
+在根目录 `.env` 填写 [.env.example](.env.example) 中的四个 `CANAL_MYSQL_*` 变量。地址从 Canal 容器访问，应与应用的 `MYSQL_DSN` 指向同一实例和库。Docker Desktop 演示环境使用 `host.docker.internal:13306`，宿主机 MySQL 监听 3306 时改为 `host.docker.internal:3306`。同一 MySQL 实例的复制客户端 ID 必须唯一，本项目在 [Compose 配置](compose.search.yaml) 中使用 18482。
 
 ### 同步与恢复
 
-1. 首次启动记录 binlog 文件名和位置，分批发送已有评价，随后从记录的位置读取扫描期间的变更。快照中断时从头扫描，保留原始起点。
-2. 采集器只转发目标库的 `review_info`，使用兼容 Canal JSON 的消息结构。UPDATE 读取修改后的行，逻辑删除与物理删除都移除文档。匿名评价不发送作者 ID。索引包含待审和隐藏评价，公开检索需过滤 `status=20`。
-3. InnoDB 事务提交后按 `review_id` 投递，Kafka 确认后保存位点到 `.local/review-cdc-*.json`。消费者写入 Elasticsearch 成功后才提交 offset。两段均允许重复投递，按不可变的评价 ID 覆盖或删除，最终一致。
-4. 进程出错后查看 `.local/review-cdc.err.log` 或 `.local/review-job.err.log`，恢复依赖并重新执行启动脚本。单机只需一个采集器。停止演示使用 `./scripts/stop.ps1` 和 `docker compose -f compose.search.yaml stop`。若清空搜索容器、位点对应的日志已过期，或表结构改变，应停掉同步进程，使用空索引和新主题，移走相应位点后重新回填。[后台配置](review-job/configs/config.yaml) 由两个进程共享。
+1. Canal 只订阅目标库的 `review_info`，按字段白名单发送 FlatMessage JSON，排除作者 ID 和运营备注。演示主题使用单分区，索引包含待审和隐藏评价，公开检索需过滤 `status=20`。
+2. [review-job](review-job/internal/job/review.go) 按 `review_id` 覆盖或删除文档，逻辑删除和物理删除都移除文档。整条消息中的所有行处理成功后才提交 Kafka offset，失败重启后可重放。
+3. Canal 在 `canal-state` 卷内的 `meta.dat` 保存复制位点。只要对应 binlog 还在，重启后就能续读。停止演示使用 `./scripts/stop.ps1` 和 `docker compose -f compose.search.yaml stop`，保留容器及卷。重建空索引或源日志已过期时需另行导入存量数据。
+4. 查看订阅日志可执行 `docker compose -f compose.search.yaml exec canal tail -n 30 ../logs/example/example.log`。消费者日志位于 `.local/review-job.err.log`，Kafka 与 Elasticsearch 地址见[消费者配置](review-job/configs/config.yaml)。
 
 ## LangChainGo 自动审核与检索 Agent
 

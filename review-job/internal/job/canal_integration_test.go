@@ -1,6 +1,6 @@
 //go:build integration
 
-package data
+package job
 
 import (
 	"database/sql"
@@ -12,11 +12,12 @@ import (
 	"testing"
 	"time"
 
+	_ "github.com/go-sql-driver/mysql"
 	"github.com/joho/godotenv"
 )
 
-// TestReviewBinlog 只写 MySQL，通过 ES 搜索验证整个异步链路。
-func TestReviewBinlog(t *testing.T) {
+// TestCanalSearch 只写 MySQL，通过 ES 搜索验证整个异步链路。
+func TestCanalSearch(t *testing.T) {
 	_ = godotenv.Load("../../../.env")
 	db, err := sql.Open("mysql", os.Getenv("MYSQL_DSN"))
 	if err != nil {
@@ -38,6 +39,11 @@ func TestReviewBinlog(t *testing.T) {
 	exec("UPDATE review_info SET status = 20, content = '蓝色杯子包装完好' WHERE review_id = ?", id)
 	waitForSearch(t, id, `,{"match_phrase":{"content":"蓝色杯子"}},{"range":{"score":{"gte":4}}},{"term":{"status":20}}`, "20")
 	t.Log("UPDATE, Chinese phrase and score filter")
+	exec("UPDATE review_info SET delete_at = NOW() WHERE review_id = ?", id)
+	waitForSearch(t, id, "", "")
+	exec("UPDATE review_info SET delete_at = NULL WHERE review_id = ?", id)
+	waitForSearch(t, id, "", "20")
+	t.Log("soft delete and restore")
 	exec(remove, id)
 	waitForSearch(t, id, "", "")
 	t.Log("DELETE")

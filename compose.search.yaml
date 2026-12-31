@@ -1,5 +1,48 @@
 name: review-search
 services:
+  canal:
+    image: canal/canal-server:v1.1.8
+    depends_on:
+      kafka:
+        condition: service_healthy
+    working_dir: /home/admin/canal-server/bin
+    entrypoint:
+      - java
+      - -Xms128m
+      - -Xmx384m
+      - -Djava.net.preferIPv4Stack=true
+      - -Dfile.encoding=UTF-8
+      - -Dlogback.configurationFile=../conf/logback.xml
+      - -Dcanal.conf=../conf/canal.properties
+      - -cp
+      - ../conf:../lib/*
+      - com.alibaba.otter.canal.deployer.CanalLauncher
+    environment:
+      canal.serverMode: kafka
+      canal.destinations: example
+      canal.auto.scan: "false"
+      canal.instance.mysql.slaveId: "18482"
+      canal.instance.master.address: ${CANAL_MYSQL_ADDRESS:-host.docker.internal:13306}
+      canal.instance.dbUsername: ${CANAL_MYSQL_USER:-review_canal}
+      canal.instance.dbPassword: ${CANAL_MYSQL_PASSWORD:?Set CANAL_MYSQL_PASSWORD in .env}
+      canal.instance.filter.regex: '${CANAL_MYSQL_DATABASE:-review_demo}[.]review_info'
+      canal.instance.filter.field: '${CANAL_MYSQL_DATABASE:-review_demo}.review_info:review_id/store_id/order_id/anonymous/content/score/service_score/express_score/status/has_reply/delete_at'
+      canal.instance.tsdb.enable: "false"
+      canal.instance.binlog.format: ROW
+      canal.instance.binlog.image: FULL
+      canal.instance.parser.parallel: "false"
+      canal.mq.flatMessage: "true"
+      canal.mq.topic: reviewdb_review_info
+      canal.mq.partition: "0"
+      kafka.bootstrap.servers: kafka:9092
+      kafka.acks: all
+    volumes:
+      - canal-state:/home/admin/canal-server/conf/example
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:11112/metrics | grep -Eq '^canal_instance_subscriptions.* 1[.]0'"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
   kafka:
     image: apache/kafka:3.9.1
     ports:
@@ -37,3 +80,5 @@ services:
       interval: 10s
       timeout: 8s
       retries: 15
+volumes:
+  canal-state:

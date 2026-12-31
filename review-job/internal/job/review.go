@@ -6,12 +6,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/lalallahua/ecommerce-review/review-job/internal/conf"
-	"github.com/segmentio/kafka-go"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/segmentio/kafka-go"
+
+	"github.com/lalallahua/ecommerce-review/review-job/internal/conf"
 )
 
 type reader interface {
@@ -56,13 +58,27 @@ func (w *JobWorker) Start(ctx context.Context) error {
 }
 func (w *JobWorker) Stop(context.Context) error { return w.source.Close() }
 
-// 消费 Canal 全行事件。按 review_id 覆盖写入，允许同一消息重放。
+// Canal FlatMessage 的字段值为字符串或 null。仅将检索需要的列写入索引。
+type reviewDocument struct {
+	ID           string  `json:"review_id"`
+	StoreID      string  `json:"store_id"`
+	OrderID      string  `json:"order_id"`
+	Anonymous    string  `json:"anonymous"`
+	Content      string  `json:"content"`
+	Score        string  `json:"score"`
+	ServiceScore string  `json:"service_score"`
+	ExpressScore string  `json:"express_score"`
+	Status       string  `json:"status"`
+	HasReply     string  `json:"has_reply"`
+	DeleteAt     *string `json:"delete_at,omitempty"`
+}
+
 func (c *ESClient) apply(ctx context.Context, body []byte) error {
 	var event struct {
 		Type  string
 		Table string
 		IsDDL bool
-		Data  []json.RawMessage
+		Data  []reviewDocument
 	}
 	if err := json.Unmarshal(body, &event); err != nil {
 		return err
@@ -70,28 +86,20 @@ func (c *ESClient) apply(ctx context.Context, body []byte) error {
 	if event.IsDDL || event.Table != "review_info" {
 		return nil
 	}
-	method := http.MethodPut
 	switch event.Type {
-	case "INSERT", "UPDATE":
-	case "DELETE":
-		method = http.MethodDelete
+	case "INSERT", "UPDATE", "DELETE":
 	default:
 		return fmt.Errorf("unsupported event %q", event.Type)
 	}
 	for _, row := range event.Data {
-		var v struct {
-			ID json.Number `json:"review_id"`
+		method := http.MethodPut
+		var doc []byte
+		if event.Type == "DELETE" || row.DeleteAt != nil {
+			method = http.MethodDelete
+		} else {
+			doc, _ = json.Marshal(row)
 		}
-		if err := json.Unmarshal(row, &v); err != nil {
-			return err
-		}
-		if _, err := v.ID.Int64(); err != nil {
-			return err
-		}
-		if method == http.MethodDelete {
-			row = nil
-		}
-		req, err := http.NewRequestWithContext(ctx, method, c.endpoint+v.ID.String(), bytes.NewReader(row))
+		req, err := http.NewRequestWithContext(ctx, method, c.endpoint+url.PathEscape(row.ID), bytes.NewReader(doc))
 		if err != nil {
 			return err
 		}
@@ -105,7 +113,7 @@ func (c *ESClient) apply(ctx context.Context, body []byte) error {
 			continue
 		}
 		if resp.StatusCode/100 != 2 {
-			return fmt.Errorf("index review %s: %s", v.ID, resp.Status)
+			return fmt.Errorf("index review %s: %s", row.ID, resp.Status)
 		}
 	}
 	return nil

@@ -5,7 +5,6 @@
       "review_id": {"type": "keyword"},
       "store_id": {"type": "keyword"},
       "order_id": {"type": "keyword"},
-      "user_id": {"type": "keyword"},
       "content": {"type": "text"},
       "status": {"type": "integer"},
       "score": {"type": "integer"},
