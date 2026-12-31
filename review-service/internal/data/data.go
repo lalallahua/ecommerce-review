@@ -14,9 +14,10 @@ import (
 var ProviderSet = wire.NewSet(NewData, NewReviewRepo, NewUserRepo, ai.NewAIClient)
 
 type Data struct {
-	db    *gorm.DB
-	redis *redis.Client
-	log   *slog.Logger
+	db        *gorm.DB
+	searchURL string
+	redis     *redis.Client
+	log       *slog.Logger
 }
 
 func NewData(c *conf.Data, log *slog.Logger) (*Data, func(), error) {
@@ -29,5 +30,5 @@ func NewData(c *conf.Data, log *slog.Logger) (*Data, func(), error) {
 		return nil, nil, err
 	}
 	r := redis.NewClient(&redis.Options{Addr: c.Redis.Addr, ReadTimeout: c.Redis.ReadTimeout.AsDuration(), WriteTimeout: c.Redis.WriteTimeout.AsDuration()})
-	return &Data{db: db, redis: r, log: log}, func() { r.Close(); pool.Close() }, nil
+	return &Data{db: db, redis: r, log: log, searchURL: c.SearchUrl}, func() { r.Close(); pool.Close() }, nil
 }

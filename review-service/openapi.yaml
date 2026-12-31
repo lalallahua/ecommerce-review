@@ -29,7 +29,7 @@ paths:
         post:
             tags:
                 - AgentService
-            description: 处理用户自然语言查询
+            description: 根据问题选择并执行只读工具，返回最终回答与检索依据
             operationId: AgentService_Process
             requestBody:
                 content:
@@ -519,9 +519,16 @@ components:
                 thought:
                     type: string
                 toolCall:
-                    $ref: '#/components/schemas/api.ai.v1.ToolCall'
+                    allOf:
+                        - $ref: '#/components/schemas/api.ai.v1.ToolCall'
+                    description: 本轮已执行的首个工具，客户端无需再次调用
                 finalAnswer:
                     type: string
+                reviewIds:
+                    type: array
+                    items:
+                        type: string
+                    description: 参与本轮摘要的评价 ID
         api.ai.v1.ToolCall:
             type: object
             properties:

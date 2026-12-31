@@ -34,6 +34,7 @@ type ReplyReviewParam struct {
 }
 
 type ListReviewsParam struct {
+	UseIndex  bool
 	UserID    int64
 	StoreID   int64
 	Status    int32

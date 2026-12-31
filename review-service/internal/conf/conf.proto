@@ -45,6 +45,7 @@ message Data {
   }
   Database database = 1;
   Redis redis = 2;
+  string search_url = 3;
 }
 
 message Snowflake{

@@ -118,7 +118,7 @@ func (r *reviewRepo) GetReviewByReviewID(ctx context.Context, id int64) (*biz.Re
 	return v.toBiz(), err
 }
 
-func (r *reviewRepo) queryReviews(ctx context.Context, p *biz.ListReviewsParam) ([]*biz.Review, error) {
+func (r *reviewRepo) queryReviews(ctx context.Context, p *biz.ListReviewsParam, ids []string) ([]*biz.Review, error) {
 	q := r.reviews(ctx)
 	if p.UserID != 0 {
 		q = q.Where("r.user_id = ?", p.UserID)
@@ -135,8 +135,13 @@ func (r *reviewRepo) queryReviews(ctx context.Context, p *biz.ListReviewsParam) 
 	if p.MaxScore > 0 {
 		q = q.Where("r.score <= ?", p.MaxScore)
 	}
-	if p.Keyword != "" {
-		q = q.Where("LOCATE(?,r.content)>0", p.Keyword)
+	if ids != nil {
+		q = q.Where("r.review_id IN ?", ids)
+	} else {
+		q = q.Offset(int(p.Page-1) * int(p.Size))
+		if p.Keyword != "" {
+			q = q.Where("LOCATE(?,r.content)>0", p.Keyword)
+		}
 	}
 	dir := " DESC"
 	if strings.EqualFold(p.SortOrder, "asc") {
@@ -146,7 +151,7 @@ func (r *reviewRepo) queryReviews(ctx context.Context, p *biz.ListReviewsParam) 
 		q = q.Order("r.score" + dir)
 	}
 	var rows []reviewRow
-	err := q.Order("r.id" + dir).Offset(int(p.Page-1) * int(p.Size)).Limit(int(p.Size)).Find(&rows).Error
+	err := q.Order("r.id" + dir).Limit(int(p.Size)).Find(&rows).Error
 	if err != nil {
 		return nil, err
 	}

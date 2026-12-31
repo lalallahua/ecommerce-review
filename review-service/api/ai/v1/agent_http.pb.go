@@ -23,7 +23,7 @@ const OperationAgentServiceProcess = "/api.ai.v1.AgentService/Process"
 type AgentServiceHTTPServer interface {
 	// CallTool 执行具体工具
 	CallTool(context.Context, *CallToolRequest) (*CallToolResponse, error)
-	// Process 处理用户自然语言查询
+	// Process 根据问题选择并执行只读工具，返回最终回答与检索依据
 	Process(context.Context, *ProcessRequest) (*ProcessResponse, error)
 }
 
@@ -74,7 +74,7 @@ func _AgentService_CallTool0_HTTP_Handler(srv AgentServiceHTTPServer) func(ctx h
 type AgentServiceHTTPClient interface {
 	// CallTool 执行具体工具
 	CallTool(ctx context.Context, req *CallToolRequest, opts ...http.CallOption) (rsp *CallToolResponse, err error)
-	// Process 处理用户自然语言查询
+	// Process 根据问题选择并执行只读工具，返回最终回答与检索依据
 	Process(ctx context.Context, req *ProcessRequest, opts ...http.CallOption) (rsp *ProcessResponse, err error)
 }
 
@@ -104,7 +104,7 @@ func (c *AgentServiceHTTPClientImpl) CallTool(ctx context.Context, in *CallToolR
 	return &out, nil
 }
 
-// Process 处理用户自然语言查询
+// Process 根据问题选择并执行只读工具，返回最终回答与检索依据
 func (c *AgentServiceHTTPClientImpl) Process(ctx context.Context, in *ProcessRequest, opts ...http.CallOption) (*ProcessResponse, error) {
 	var out ProcessResponse
 	pattern := "/ai/v1/agent/process"

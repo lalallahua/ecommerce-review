@@ -11,7 +11,7 @@ option java_package = "api.ai.v1";
 
 // AI Agent 服务
 service AgentService {
-  // 处理用户自然语言查询
+  // 根据问题选择并执行只读工具，返回最终回答与检索依据
   rpc Process (ProcessRequest) returns (ProcessResponse) {
     option (google.api.http) = {
       post: "/ai/v1/agent/process"
@@ -40,8 +40,11 @@ message ToolCall {
 
 message ProcessResponse {
   string thought = 1;
+  // 本轮已执行的首个工具，客户端无需再次调用
   ToolCall tool_call = 2;
   string final_answer = 3;
+  // 参与本轮摘要的评价 ID
+  repeated string review_ids = 4;
 }
 
 message CallToolRequest {

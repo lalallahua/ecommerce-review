@@ -63,7 +63,7 @@ func (uc *ReviewUsecase) CreateReview(ctx context.Context, r *Review) (*Review, 
 	if err = uc.repo.SaveReview(ctx, r); err != nil {
 		return nil, err
 	}
-	if uc.ai.GetLLM() != nil {
+	if uc.ai.Enabled() {
 		go uc.moderate(r.ReviewID, r.Content)
 	}
 	return r, nil
@@ -73,16 +73,24 @@ func (uc *ReviewUsecase) CreateReview(ctx context.Context, r *Review) (*Review, 
 func (uc *ReviewUsecase) moderate(id int64, text string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
-	ok, reason, err := uc.ai.ModerateText(ctx, text)
+	verdict, err := uc.ai.ModerateText(ctx, text)
 	if err != nil {
 		slog.Warn("自动审核失败，保留待审状态", "reviewID", id)
 		return
 	}
-	status := Rejected
-	if ok {
+	var status int32
+	switch verdict.Decision {
+	case "approve":
 		status = Published
+	case "reject":
+		if verdict.Reason == "" {
+			return
+		}
+		status = Rejected
+	default:
+		return
 	}
-	err = uc.repo.AuditReview(ctx, &AuditReviewParam{ReviewID: id, Status: status, OpUser: "AI", OpReason: reason})
+	err = uc.repo.AuditReview(ctx, &AuditReviewParam{ReviewID: id, Status: status, OpUser: "AI", OpReason: verdict.Reason})
 	if err != nil && !errors.IsConflict(err) {
 		slog.Error("自动审核写入失败", "reviewID", id, "error", err)
 	}

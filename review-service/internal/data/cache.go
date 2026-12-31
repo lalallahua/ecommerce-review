@@ -38,6 +38,10 @@ func (r *reviewRepo) changed(err error) error {
 	return err
 }
 func (r *reviewRepo) ListReviews(ctx context.Context, p *biz.ListReviewsParam) ([]*biz.Review, error) {
+	// 匿名评价在索引中不含作者 ID，个人检索直接使用 MySQL。
+	if p.UseIndex && p.UserID == 0 && r.data.searchURL != "" {
+		return r.search(ctx, p)
+	}
 	params, _ := json.Marshal(p)
 	key := fmt.Sprintf("review:page:%d:%s", r.generation.Load(), params)
 	var raw []byte
@@ -50,7 +54,7 @@ func (r *reviewRepo) ListReviews(ctx context.Context, p *biz.ListReviewsParam) (
 			if err == nil {
 				r.redisHits.Add(1)
 			} else {
-				rows, err := r.queryReviews(ctx, p)
+				rows, err := r.queryReviews(ctx, p, nil)
 				if err != nil {
 					return nil, err
 				}

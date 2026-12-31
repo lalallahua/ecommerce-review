@@ -64,6 +64,7 @@ nav{margin-bottom:12px}
 .stars{color:#b56a08;letter-spacing:2px}
 blockquote{background:#f1f6f3;margin:12px 0;padding:14px;border-left:3px solid #509b80}
 #askResult{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px}
+#askSources{display:block;overflow-wrap:anywhere;margin-top:8px;font-size:13px}
 summary{cursor:pointer;color:var(--green);font-weight:600}
 #store{overflow-wrap:anywhere}
 @media(max-width:780px){#gate,#layout{grid-template-columns:1fr}#gate{padding:24px 0}.hero svg,.hero .tag{display:none}.hero p{margin:0}.panel,article{padding:18px}header{padding:14px 0}.brand small{display:none}}
@@ -105,7 +106,7 @@ summary{cursor:pointer;color:var(--green);font-weight:600}
 <div id="layout">
 <aside>
 <details class="panel"><summary>AI 评价助手</summary>
-<form id="ask"><label>询问评价数据<textarea name="query" required placeholder="最近有哪些低分评价？"></textarea></label><button>发送</button><div id="askResult" aria-live="polite"></div></form></details>
+<form id="ask"><label>询问评价数据<textarea name="query" required placeholder="最近有哪些低分评价？"></textarea></label><button>发送</button><small id="askSources" class="muted"></small><div id="askResult" aria-live="polite"></div></form></details>
 <form class="panel" id="create" hidden>
 <h3>发表评价</h3>
 <label>订单号<input name="orderID" required pattern="[1-9][0-9]*" inputmode="numeric" placeholder="每个订单可评价一次"></label>
@@ -201,6 +202,7 @@ async function openDesk(){
  $('gate').hidden=true
  $('desk').hidden=$('account').hidden=false
  $('title').textContent={customer:'我的评价',merchant:'店铺评价',reviewer:'审核工作台'}[user.role]
+ $('ask').elements.query.placeholder={customer:'我最近评价过哪些商品？',merchant:'本店提到包装的评价有哪些？',reviewer:'待审评价中有哪些提到物流？'}[user.role]
  $('store').textContent=user.store_id?'店铺 ID  '+user.store_id:'用户 ID  '+user.user_id
  $('create').hidden=user.role!=='customer'
  $('guide').hidden=user.role==='customer'
@@ -287,9 +289,18 @@ for(const id of ['reviews','appeals'])$(id).onclick=run(()=>{
 const sessionId=crypto.randomUUID()
 $('ask').onsubmit=run(async()=>{
  const query=$('ask').elements.query.value
- const data=await api('/ai/v1/agent/process',{sessionId,query})
- const answer=data.toolCall?(await api('/ai/v1/agent/call_tool',{...data.toolCall,originalQuery:query})).result:data.finalAnswer
- const parts=answer.split(/\*\*([^*\n]+)\*\*/g)
+ $('askSources').textContent=''
+ $('askResult').textContent='正在分析…'
+ let data
+ try{data=await api('/ai/v1/agent/process',{sessionId,query})}
+ finally{$('askResult').textContent=''}
+ if(data.toolCall){
+  const ids=[...new Set(data.reviewIds)]
+  const names={GetReview:'评价详情',ListMyReviews:'我的评价',ListReviewByStoreID:'店铺评价',SearchReviews:'条件检索'}
+  $('askSources').textContent=names[data.toolCall.toolName]+' · '+ids.length+' 条评价'
+  $('askSources').title=ids.join('、')
+ }
+ const parts=data.finalAnswer.split(/\*\*([^*\n]+)\*\*/g)
  $('askResult').replaceChildren(...parts.map((part,i)=>i%2?node('strong',part):part))
 })
 if(token)run(openDesk)()

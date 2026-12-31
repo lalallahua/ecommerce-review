@@ -128,10 +128,13 @@ func (x *ToolCall) GetArguments() string {
 }
 
 type ProcessResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Thought       string                 `protobuf:"bytes,1,opt,name=thought,proto3" json:"thought,omitempty"`
-	ToolCall      *ToolCall              `protobuf:"bytes,2,opt,name=tool_call,json=toolCall,proto3" json:"tool_call,omitempty"`
-	FinalAnswer   string                 `protobuf:"bytes,3,opt,name=final_answer,json=finalAnswer,proto3" json:"final_answer,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Thought string                 `protobuf:"bytes,1,opt,name=thought,proto3" json:"thought,omitempty"`
+	// 本轮已执行的首个工具，客户端无需再次调用
+	ToolCall    *ToolCall `protobuf:"bytes,2,opt,name=tool_call,json=toolCall,proto3" json:"tool_call,omitempty"`
+	FinalAnswer string    `protobuf:"bytes,3,opt,name=final_answer,json=finalAnswer,proto3" json:"final_answer,omitempty"`
+	// 参与本轮摘要的评价 ID
+	ReviewIds     []string `protobuf:"bytes,4,rep,name=review_ids,json=reviewIds,proto3" json:"review_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -185,6 +188,13 @@ func (x *ProcessResponse) GetFinalAnswer() string {
 		return x.FinalAnswer
 	}
 	return ""
+}
+
+func (x *ProcessResponse) GetReviewIds() []string {
+	if x != nil {
+		return x.ReviewIds
+	}
+	return nil
 }
 
 type CallToolRequest struct {
@@ -302,11 +312,13 @@ const file_api_ai_v1_agent_proto_rawDesc = "" +
 	"\x05query\x18\x02 \x01(\tB\a\xfaB\x04r\x02\x10\x01R\x05query\"E\n" +
 	"\bToolCall\x12\x1b\n" +
 	"\ttool_name\x18\x01 \x01(\tR\btoolName\x12\x1c\n" +
-	"\targuments\x18\x02 \x01(\tR\targuments\"\x80\x01\n" +
+	"\targuments\x18\x02 \x01(\tR\targuments\"\x9f\x01\n" +
 	"\x0fProcessResponse\x12\x18\n" +
 	"\athought\x18\x01 \x01(\tR\athought\x120\n" +
 	"\ttool_call\x18\x02 \x01(\v2\x13.api.ai.v1.ToolCallR\btoolCall\x12!\n" +
-	"\ffinal_answer\x18\x03 \x01(\tR\vfinalAnswer\"|\n" +
+	"\ffinal_answer\x18\x03 \x01(\tR\vfinalAnswer\x12\x1d\n" +
+	"\n" +
+	"review_ids\x18\x04 \x03(\tR\treviewIds\"|\n" +
 	"\x0fCallToolRequest\x12$\n" +
 	"\ttool_name\x18\x01 \x01(\tB\a\xfaB\x04r\x02\x10\x01R\btoolName\x12\x1c\n" +
 	"\targuments\x18\x02 \x01(\tR\targuments\x12%\n" +

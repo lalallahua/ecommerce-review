@@ -29,7 +29,7 @@ const (
 //
 // AI Agent 服务
 type AgentServiceClient interface {
-	// 处理用户自然语言查询
+	// 根据问题选择并执行只读工具，返回最终回答与检索依据
 	Process(ctx context.Context, in *ProcessRequest, opts ...grpc.CallOption) (*ProcessResponse, error)
 	// 执行具体工具
 	CallTool(ctx context.Context, in *CallToolRequest, opts ...grpc.CallOption) (*CallToolResponse, error)
@@ -69,7 +69,7 @@ func (c *agentServiceClient) CallTool(ctx context.Context, in *CallToolRequest, 
 //
 // AI Agent 服务
 type AgentServiceServer interface {
-	// 处理用户自然语言查询
+	// 根据问题选择并执行只读工具，返回最终回答与检索依据
 	Process(context.Context, *ProcessRequest) (*ProcessResponse, error)
 	// 执行具体工具
 	CallTool(context.Context, *CallToolRequest) (*CallToolResponse, error)

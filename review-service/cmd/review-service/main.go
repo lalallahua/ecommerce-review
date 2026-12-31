@@ -40,6 +40,7 @@ func main() {
 	if os.Getenv("ENABLE_AI") == "true" {
 		_ = godotenv.Load(filepath.Join(*dir, "..", ".env"))
 		bc.Ai.ApiKey = os.Getenv("QWEN_API_KEY")
+		bc.Data.SearchUrl = os.Getenv("REVIEW_SEARCH_URL")
 	}
 	if addr := os.Getenv("REDIS_ADDR"); addr != "" {
 		bc.Data.Redis.Addr = addr

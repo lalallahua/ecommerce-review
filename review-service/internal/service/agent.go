@@ -25,7 +25,7 @@ func (s *AgentService) Process(ctx context.Context, req *pb.ProcessRequest) (*pb
 	if err != nil {
 		return nil, err
 	}
-	out := &pb.ProcessResponse{FinalAnswer: result.FinalAnswer}
+	out := &pb.ProcessResponse{FinalAnswer: result.FinalAnswer, ReviewIds: result.ReviewIDs}
 	if c := result.ToolCall; c != nil {
 		out.ToolCall = &pb.ToolCall{ToolName: c.ToolName, Arguments: c.Arguments}
 	}

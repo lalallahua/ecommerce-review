@@ -147,9 +147,10 @@ def exercise(browser, ai, errors):
         assistant = open_page("http://127.0.0.1:8582/")
         login(assistant, "小满" + tag, password)
         assistant.locator("summary").click()
-        assistant.locator("[name=query]").fill("请用 ListMyReviews 查询我写过的评价，概括杯子的使用体验。")
-        with assistant.expect_response("**/ai/v1/agent/call_tool", timeout=65000):
+        assistant.locator("[name=query]").fill("我最近写过哪些评价？请概括杯子的使用体验。")
+        with assistant.expect_response("**/ai/v1/agent/process", timeout=35000):
             assistant.get_by_role("button", name="发送").click()
+        expect(assistant.locator("#askSources")).to_contain_text("2 条评价")
         expect(assistant.locator("#askResult")).to_contain_text("杯")
         expect(assistant.locator("#askResult")).not_to_contain_text("**")
         capture(assistant, "ai")

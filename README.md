@@ -50,7 +50,8 @@ flowchart LR
   O[review-o 运营] -->|gRPC| R
   R --> DB[(MySQL)]
   R --> C[本地 LRU 与 Redis]
-  R -. 可选 .-> AI[通义千问]
+  R -. 审核与问答 .-> AI[LangChainGo · 通义千问]
+  R -. Agent 关键词检索 .-> ES
   DB -->|ROW binlog| CDC[review-cdc]
   CDC -->|review_id 分区| K[Kafka]
   K --> J[review-job]
@@ -112,15 +113,32 @@ GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'review_cdc'@'来源地址
 3. InnoDB 事务提交后按 `review_id` 投递，Kafka 确认后保存位点到 `.local/review-cdc-*.json`。消费者写入 Elasticsearch 成功后才提交 offset。两段均允许重复投递，按不可变的评价 ID 覆盖或删除，最终一致。
 4. 进程出错后查看 `.local/review-cdc.err.log` 或 `.local/review-job.err.log`，恢复依赖并重新执行启动脚本。单机只需一个采集器。停止演示使用 `./scripts/stop.ps1` 和 `docker compose -f compose.search.yaml stop`。若清空搜索容器、位点对应的日志已过期，或表结构改变，应停掉同步进程，使用空索引和新主题，移走相应位点后重新回填。[后台配置](review-job/configs/config.yaml) 由两个进程共享。
 
-## 外部 AI 联调
+## LangChainGo 自动审核与检索 Agent
 
-默认模型为 `qwen-flash`，配置位于 [config.yaml](review-service/configs/config.yaml)。按上面的说明启用 AI，准备好演示商家账号后运行以下命令。
+主服务用 LangChainGo 的 OpenAI 兼容客户端连接通义千问，默认模型为 `qwen-flash`。在根目录 `.env` 设置 `ENABLE_AI=true` 和 `QWEN_API_KEY`，重启主服务。已启动上面的搜索链路时，可同时设置 `REVIEW_SEARCH_URL=http://127.0.0.1:9200/review`。
+
+**自动审核**　新评价入库后立即返回待审状态。[审核客户端](review-service/internal/client/ai/ai.go) 用独立系统消息和用户消息区分审核规则与原文，使用 JSON 模式获取结论和原因。通过或有原因的驳回会写入审核人 `AI`、状态与原因。模型选择人工复核、返回无效结果或 25 秒超时时，评价保留在人工队列。后台任务在进程内执行，服务重启时未完成的任务需人工处理。
+
+**检索 Agent**　工作台一次请求 `POST /ai/v1/agent/process`。服务端用 `llms.WithTools` 按角色提供只读工具，执行模型选择的检索，将工具结果按调用 ID 回传模型生成摘要。返回的 `finalAnswer` 是最终回答，`toolCall` 记录已执行的首个工具，`reviewIds` 列出检索到的评价编号。也可通过 `/ai/v1/agent/call_tool` 显式指定工具。两种入口都使用当前登录用户的权限。
+
+| 提问示例 | 工具与数据范围 |
+| --- | --- |
+| 我最近写过哪些评价？ | `ListMyReviews` 仅顾客本人，含未发布评价 |
+| 评价 123456 的商家回复是什么？ | `GetReview` 按评价编号和当前权限查详情 |
+| 店铺 123456 最近收到哪些评价？ | `ListReviewByStoreID` 顾客可查看指定店铺的已发布评价，运营可按店铺查询 |
+| 本店提到包装的五星评价有哪些？ | `SearchReviews` 支持关键词、评分、状态、排序和分页，商家范围锁定为本店已发布评价 |
+
+启用 Elasticsearch 时，非个人范围的关键词检索先获取匹配的评价 ID，再从 MySQL 取当前可见的正文和商家回复，避免索引延迟导致已隐藏评价外泄。新评价可能稍后才可搜到。个人检索和未配置索引时的查询使用现有 MySQL 与缓存。模型只接收摘要需要的字段，不发送订单号、作者 ID 和附件，已驳回评价只提供编号和状态。会话按用户和 `sessionId` 隔离，最多缓存 256 个会话，每个保留最近六轮问答。
+
+![桌面端 AI 检索与评价摘要](docs/screenshots/ai.png)
+
+在开启 AI 的演示环境中运行真实联调。
 
 ```powershell
 python scripts/ai_smoke.py
 ```
 
-脚本默认请求本机 8482 端口，可通过 `REVIEW_AI_URL` 指向单独的本地实例。每次运行会创建一个测试顾客并发表两条合成评价，调用模型做问答、正常内容和广告审核、工具选择及结果摘要。测试需要可用的通义千问密钥并消耗模型额度，因此不在默认 CI 中运行。运行下面的人工审核测试前，请关闭自动审核并重启主服务。
+脚本默认请求本机 8482 端口，可通过 `REVIEW_AI_URL` 指向单独的本地实例。每次运行会创建独立测试商家和顾客，发表两条合成评价，验证直接问答、自动发布、广告驳回、顾客摘要与商家关键词检索。测试会消耗模型额度，因此不在默认 CI 中运行。下面的人工审核测试使用关闭 AI 的实例。
 
 ## 测试与开发
 
