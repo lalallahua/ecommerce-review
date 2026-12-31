@@ -1,6 +1,7 @@
 services:
   mysql:
     image: mysql:8.4
+    command: ["--server-id=1", "--log-bin=binlog", "--binlog-row-image=FULL"]
     environment:
       MYSQL_RANDOM_ROOT_PASSWORD: "yes"
       MYSQL_DATABASE: review_demo
@@ -11,6 +12,7 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql
       - ./review.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./.local/mysql-init/02-cdc.sql:/docker-entrypoint-initdb.d/02-cdc.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -ureview review_demo -e 'SELECT 1 FROM stores LIMIT 1'"]
       interval: 3s

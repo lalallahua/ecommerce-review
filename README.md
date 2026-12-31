@@ -1,6 +1,6 @@
 # 回声 · 电商评价系统
 
-基于 Go、Kratos v3、MySQL 和 Redis 的电商评价系统。顾客发表评价，商家回复或申诉，运营负责处理待审内容。浏览器工作台内嵌在 Go 二进制中，无需安装前端工具链。
+基于 Go、Kratos v3、MySQL 和 Redis 的电商评价系统。顾客发表评价，商家回复或申诉，运营负责处理待审内容。独立的 Go 进程订阅 MySQL binlog，通过 Kafka 将评价变更同步到 Elasticsearch。浏览器工作台内嵌在 Go 二进制中，无需安装前端工具链。
 
 ![商家按评分检索评价并回复顾客](docs/screenshots/merchant.png)
 
@@ -51,7 +51,8 @@ flowchart LR
   R --> DB[(MySQL)]
   R --> C[本地 LRU 与 Redis]
   R -. 可选 .-> AI[通义千问]
-  DB -. 外部 Canal .-> K[Kafka]
+  DB -->|ROW binlog| CDC[review-cdc]
+  CDC -->|review_id 分区| K[Kafka]
   K --> J[review-job]
   J --> ES[(Elasticsearch)]
 ```
@@ -61,7 +62,8 @@ flowchart LR
 | [review-service](review-service/openapi.yaml) | 8482 / 9492 | 账号、评价、审核、申诉、缓存统计与 AI 助手 |
 | [review-b](review-b/openapi.yaml) | 8483 / 9493 | 商家回复与申诉，转发登录令牌 |
 | [review-o](review-o/openapi.yaml) | 8484 / 9494 | 运营审核评价与申诉，转发登录令牌 |
-| [review-job](review-job/internal/job/review.go) | Kafka 消费者 | 将 Canal 全行变更写入 Elasticsearch |
+| [review-cdc](review-job/internal/data/binlog.go) | MySQL 复制客户端 | 回填已有评价，订阅 binlog，向 Kafka 发送变更 |
+| [review-job](review-job/internal/job/review.go) | Kafka 消费者 | 按评价 ID 更新或删除 Elasticsearch 文档 |
 
 工作台直接调用主服务，两个独立入口可通过联调脚本体验。除登录和注册外，业务接口使用 `Authorization: Bearer <token>`。HTTP 用 Protobuf JSON 表示消息，64 位 ID 在前端按字符串处理。
 
@@ -76,20 +78,39 @@ flowchart LR
 
 - 默认直连 `127.0.0.1:9492`。可在三个模块各自的 `configs/config.yaml` 设置 `registry.consul.address` 开启注册与发现。跨容器部署时需要调整服务监听地址和健康检查可达性。
 - 启用 AI 时，将根目录 `.env` 的 `ENABLE_AI` 设为 `true`，提供 `QWEN_API_KEY` 并重启。也支持既有的 `review-service/.env`。启用后评价文本、用户提问与工具查询结果会发送给模型服务，可能产生费用。模型调用失败或没有明确结论时保留待审状态。会话历史在进程内按用户和会话隔离。
-- 按 [后台配置](review-job/configs/config.yaml) 准备 Kafka、外部 Canal 和 Elasticsearch 后，执行 `go run ./review-job/cmd/review-job`。任务消费 `review_info` 的全行 INSERT、UPDATE、DELETE，按评价 ID 覆盖写入或删除，整条消息成功后提交 offset。失败时退出，重启后重放未提交消息。默认 Compose 只提供 MySQL 与 Redis，主服务查询不依赖搜索索引。
 
-## Kafka 与 Elasticsearch 联调
+## MySQL binlog → Kafka → Elasticsearch
 
-从项目根目录运行。需要 Docker Compose、Go、PowerShell 和 Python 3。脚本会启动单节点 Kafka 3.9.1 与 Elasticsearch 8.17.3，创建主题及[索引映射](review-job/index.json)，再启动本机消费者。两个容器只向本机开放端口，配置仅用于开发。
+在上面的演示环境启动后，从项目根目录执行以下命令。脚本会启动单节点 Kafka 3.9.1 与 Elasticsearch 8.17.3，创建主题 `reviewdb_review_info` 和[索引映射](review-job/index.json)，再运行本机 `review-job` 和 `review-cdc`。两个容器只向本机开放端口，配置仅用于开发。工作台查询仍走缓存和 MySQL，搜索索引可以单独演示。
 
 ```powershell
 ./scripts/start-search.ps1
-python scripts/search_smoke.py
+go test -tags=integration -run TestReviewBinlog -count=1 -v ./review-job/internal/data
+docker compose -f compose.search.yaml exec -T kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 --group review-job --describe
 ```
 
-脚本把带唯一 ID 的 Canal 格式测试事件发往 `reviewdb_review_info`。它依次检查新增、更新后的中文短语与评分过滤、删除后的搜索结果，以及 `review-job` 消费组的积压量。测试只删除自己创建的文档。Kafka 和 Elasticsearch 使用实际容器。若要同步业务库，需要另外将 Canal 的 MySQL 变更流接入同一主题。
+[集成测试](review-job/internal/data/search_integration_test.go) 只写入 MySQL。它新增一条匿名评价，更新审核状态和正文，最后删除测试行。每一步都在 Elasticsearch 查询同一个 64 位 ID，检查匿名作者信息、中文短语和评分筛选。最后一条命令的 `LAG` 显示 Kafka 消费积压。
 
-如需检查故障重放，可在测试环境停止 Elasticsearch，发送一条消息，观察 `.local/review-job.err.log` 的分区与偏移量。恢复 Elasticsearch 后再次执行启动脚本，消费者会处理未提交的消息。停止演示时执行 `./scripts/stop.ps1` 和 `docker compose -f compose.search.yaml stop`。
+### 复制账号
+
+新环境运行 `init-env.ps1` 时会生成 `.env` 和 `.local/mysql-init/02-cdc.sql`。MySQL 8.4 首次初始化时会创建独立的 `review_cdc` 账号。两个文件都含本地凭据，已排除在 Git 之外。
+
+已有 MySQL 使用 8.4 或更新版本，开启 binlog，采用 `ROW` 和 `FULL` 行镜像。在数据库管理员会话中创建账号，替换示例中的来源地址和密码。复制权限能读取整个实例的 binlog，建议使用独立演示实例。
+
+```sql
+CREATE USER 'review_cdc'@'来源地址' IDENTIFIED BY '随机密码';
+GRANT SELECT ON review_demo.review_info TO 'review_cdc'@'来源地址';
+GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'review_cdc'@'来源地址';
+```
+
+在根目录 `.env` 中添加 `MYSQL_CDC_DSN=review_cdc:随机密码@tcp(127.0.0.1:3306)/review_demo?charset=utf8mb4`，与 `MYSQL_DSN` 指向同一实例和库。复制客户端默认使用 server ID 18482，同一实例中必须唯一，可在单独运行 `go run ./review-job/cmd/review-cdc -server-id 18483` 时指定。
+
+### 同步与恢复
+
+1. 首次启动记录 binlog 文件名和位置，分批发送已有评价，随后从记录的位置读取扫描期间的变更。快照中断时从头扫描，保留原始起点。
+2. 采集器只转发目标库的 `review_info`，使用兼容 Canal JSON 的消息结构。UPDATE 读取修改后的行，逻辑删除与物理删除都移除文档。匿名评价不发送作者 ID。索引包含待审和隐藏评价，公开检索需过滤 `status=20`。
+3. InnoDB 事务提交后按 `review_id` 投递，Kafka 确认后保存位点到 `.local/review-cdc-*.json`。消费者写入 Elasticsearch 成功后才提交 offset。两段均允许重复投递，按不可变的评价 ID 覆盖或删除，最终一致。
+4. 进程出错后查看 `.local/review-cdc.err.log` 或 `.local/review-job.err.log`，恢复依赖并重新执行启动脚本。单机只需一个采集器。停止演示使用 `./scripts/stop.ps1` 和 `docker compose -f compose.search.yaml stop`。若清空搜索容器、位点对应的日志已过期，或表结构改变，应停掉同步进程，使用空索引和新主题，移走相应位点后重新回填。[后台配置](review-job/configs/config.yaml) 由两个进程共享。
 
 ## 外部 AI 联调
 
@@ -122,7 +143,7 @@ python -m venv .local/playwright
 ./.local/playwright/Scripts/python.exe scripts/browser_smoke.py
 ```
 
-脚本用独立浏览器会话注册商家和顾客，发表两条匿名评价，验证运营审核、搜索排序、回复、申诉通过与驳回、刷新和手机视口退出。测试账号和评价保留在演示库中，截图保存在 `.local/browser/`。也可用 `--channel chrome` 指定本机 Chrome。
+脚本仅使用 1366 × 900 桌面视口，在独立浏览器会话中注册商家和顾客，发表两条匿名评价，验证运营审核、搜索排序、回复、申诉通过与驳回、刷新和退出。测试账号和评价保留在演示库中，截图保存在 `.local/browser/`。也可用 `--channel chrome` 指定本机 Chrome。
 
 若另有同库的 AI 实例监听 8582，可追加 `--ai`。该步骤使用本轮新建的测试顾客请求真实模型，验证工具调用和摘要，消耗模型额度。两个服务实例需使用不同的 HTTP、gRPC 端口和雪花节点编号。
 

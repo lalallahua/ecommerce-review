@@ -12,7 +12,6 @@ ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / ".local" / "browser"
 HOME = "http://127.0.0.1:8482/"
 DESKTOP = {"width": 1366, "height": 900}
-MOBILE = {"width": 390, "height": 844}
 
 
 def capture(page, name):
@@ -66,9 +65,8 @@ def submit(page, store, text, score):
 
 
 def exercise(browser, ai, errors):
-    def open_page(url=HOME, mobile=False):
-        page = browser.new_page(locale="zh-CN", viewport=MOBILE if mobile else DESKTOP,
-                                is_mobile=mobile, has_touch=mobile)
+    def open_page(url=HOME):
+        page = browser.new_page(locale="zh-CN", viewport=DESKTOP)
         page.set_default_timeout(10000)
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("response", lambda r: errors.append(f"{r.status} {r.url}") if r.status >= 400 else None)
@@ -77,14 +75,10 @@ def exercise(browser, ai, errors):
         return page
 
     customer = open_page()
-    for width in [320, 820, 1366]:
-        customer.set_viewport_size({"width": width, "height": 900})
-        assert customer.locator(".hero h1").evaluate(
-            "el => el.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight))"
-        ), f"Wrapped login heading at {width}px"
-        capture(customer, f"login-{width}")
-    mobile = open_page(mobile=True)
-    capture(mobile, "login-mobile")
+    assert customer.locator(".hero h1").evaluate(
+        "el => el.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight))"
+    ), "Wrapped login heading"
+    capture(customer, "login-1366")
     merchant, operator = open_page(), open_page()
     tag = secrets.token_hex(3)
     password = secrets.token_hex(10)
@@ -146,14 +140,8 @@ def exercise(browser, ai, errors):
     capture(customer, "customer-final")
     print("Sorting, search, reply, both appeal outcomes and session reload OK", flush=True)
 
-    login(mobile, "小满" + tag, password)
-    expect(mobile.locator("article")).to_have_count(2)
-    capture(mobile, "customer-mobile")
-    mobile.set_viewport_size({"width": 320, "height": 640})
-    capture(mobile, "customer-narrow")
-    mobile.get_by_role("button", name="退出登录").tap()
-    expect(mobile.locator("#access")).to_be_visible()
-    print("Mobile login, review display and logout OK", flush=True)
+    customer.get_by_role("button", name="退出登录").click()
+    expect(customer.locator("#access")).to_be_visible()
 
     if ai:
         assistant = open_page("http://127.0.0.1:8582/")

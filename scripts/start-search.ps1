@@ -15,8 +15,15 @@ try {
     Invoke-RestMethod -Method Put -Uri $index -ContentType 'application/json' -InFile review-job/index.json | Out-Null
 }
 
-go build -o ./bin/review-job.exe ./review-job/cmd/review-job
-if ($LASTEXITCODE) { throw 'Build failed' }
-$proc = Start-Process -WindowStyle Hidden -FilePath .\bin\review-job.exe -WorkingDirectory (Get-Location).Path -RedirectStandardOutput .local\review-job.log -RedirectStandardError .local\review-job.err.log -PassThru
-$proc.Id | Set-Content .local\review-job.pid
-Write-Output "review-job PID $($proc.Id)"
+foreach ($app in 'review-job','review-cdc') {
+    $pidFile = ".local\$app.pid"
+    if (Test-Path $pidFile) {
+        $running = Get-Process -Id (Get-Content $pidFile) -ErrorAction SilentlyContinue
+        if ($running -and $running.Path -eq (Join-Path $PWD "bin\$app.exe")) { continue }
+    }
+    go build -o "./bin/$app.exe" "./review-job/cmd/$app"
+    if ($LASTEXITCODE) { throw "Build failed for $app" }
+    $proc = Start-Process -WindowStyle Hidden -FilePath ".\bin\$app.exe" -WorkingDirectory (Get-Location).Path -RedirectStandardOutput ".local\$app.log" -RedirectStandardError ".local\$app.err.log" -PassThru
+    $proc.Id | Set-Content $pidFile
+    Write-Output "$app PID $($proc.Id)"
+}
